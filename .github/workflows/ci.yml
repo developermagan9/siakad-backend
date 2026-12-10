@@ -1,8 +1,12 @@
-name: CI
+name: CI/CD
+
+# PR: test saja. Push ke main: test → build image → kirim ke VPS → Deploy backend (rollback otomatis bila health gagal).
 on:
   pull_request:
   push:
     branches: [main]
+  workflow_dispatch:
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -15,3 +19,44 @@ jobs:
       - run: go vet ./...
       - run: go test -v ./...
       - run: go build -o bin/siakad-backend ./cmd/restapi
+
+  deploy:
+    name: Deploy ke VPS
+    needs: build
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: https://siakad-api.43-156-248-133.sslip.io/actuator/health
+    # Satu deploy dalam satu waktu untuk SEMUA repo SIAKAD (server juga mengunci lewat flock).
+    concurrency:
+      group: siakad-vps
+      cancel-in-progress: false
+    env:
+      IMAGE: siakad-backend:${{ github.sha }}
+      VPS: siakad-deploy@${{ secrets.VPS_HOST }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: Build image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          load: true
+          tags: ${{ env.IMAGE }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Siapkan kunci SSH
+        env:
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          VPS_KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$VPS_SSH_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          printf '%s\n' "$VPS_KNOWN_HOSTS" > ~/.ssh/known_hosts
+      # Kunci CI di server dibatasi forced command: hanya load / migrate / backend / rollback / status.
+      - name: Kirim image ke VPS
+        run: docker save "$IMAGE" | gzip -1 | ssh "$VPS" load
+      - name: Deploy backend (rollback otomatis bila health gagal)
+        run: ssh "$VPS" backend "$GITHUB_SHA"
