@@ -175,18 +175,22 @@ type principalRow struct {
 	MustChangePassword bool           `db:"must_change_password"`
 	SessionExpiresAt   time.Time      `db:"session_expires_at"`
 	SessionRevokedAt   sql.NullTime   `db:"session_revoked_at"`
+	StudentID          sql.NullString `db:"student_id"`
 }
 
-// FindPrincipal loads the user together with the given session (which must belong to the user).
+// FindPrincipal loads the user together with the given session (which must belong to the user) and
+// the linked student record, if any, in one round trip.
 func (s *Storage) FindPrincipal(ctx context.Context, userID, sessionID string) (*authdto.PrincipalRow, error) {
 	queryCtx, cancel := s.QueryContext(ctx)
 	defer cancel()
 
 	const query = `
 		SELECT BIN_TO_UUID(u.id) AS user_id, u.username, u.email, u.full_name, u.status, u.must_change_password,
-		       s.expires_at AS session_expires_at, s.revoked_at AS session_revoked_at
+		       s.expires_at AS session_expires_at, s.revoked_at AS session_revoked_at,
+		       BIN_TO_UUID(st.id) AS student_id
 		  FROM app_user u
 		  JOIN user_session s ON s.user_id = u.id
+		  LEFT JOIN student st ON st.user_id = u.id
 		 WHERE u.id = UUID_TO_BIN(?) AND s.id = UUID_TO_BIN(?)`
 	var row principalRow
 	if err := s.Conn(ctx).GetContext(queryCtx, &row, query, userID, sessionID); err != nil {
@@ -204,6 +208,7 @@ func (s *Storage) FindPrincipal(ctx context.Context, userID, sessionID string) (
 		MustChangePassword: row.MustChangePassword,
 		SessionExpiresAt:   row.SessionExpiresAt.UTC(),
 		SessionRevokedAt:   storage.NullTimePtr(row.SessionRevokedAt),
+		StudentID:          storage.NullStringPtr(row.StudentID),
 	}, nil
 }
 

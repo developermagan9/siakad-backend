@@ -38,6 +38,7 @@ auth:
   sessionMaxAge: 720h       # batas umur satu sesi login (30 hari), walau terus di-refresh
   refreshReuseGrace: 10s    # toleransi dua tab me-refresh bersamaan
   passwordResetTtl: 30m
+  activationTtl: 168h       # tautan "atur kata sandi" untuk akun baru (7 hari)
   frontendBaseUrl: http://localhost:5173
 
 # Akun aplikasi: DML saja. Skema dikelola siakad-migrations.

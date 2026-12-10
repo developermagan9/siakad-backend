@@ -22,3 +22,17 @@ func TestCheckPolicy(t *testing.T) {
 		}
 	}
 }
+
+func TestGenerateSatisfiesPolicy(t *testing.T) {
+	seen := map[string]bool{}
+	for i := 0; i < 200; i++ {
+		pw := Generate(12)
+		if len(pw) != 12 || CheckPolicy(pw, "235314001") != "" {
+			t.Fatalf("generated password %q violates policy: %s", pw, CheckPolicy(pw, "235314001"))
+		}
+		seen[pw] = true
+	}
+	if len(seen) < 195 {
+		t.Fatalf("passwords are not random enough: %d unique of 200", len(seen))
+	}
+}

@@ -218,6 +218,18 @@ func (s *Storage) UpdateProfile(ctx context.Context, id, username string, email 
 	return nil
 }
 
+// UpdateNameEmail changes the full name and email of an account managed by another module (e.g. a
+// student record), without optimistic locking.
+func (s *Storage) UpdateNameEmail(ctx context.Context, id, fullName string, email *string, actorID *string) error {
+	queryCtx, cancel := s.QueryContext(ctx)
+	defer cancel()
+
+	_, err := s.Conn(ctx).ExecContext(queryCtx, `
+		UPDATE app_user SET full_name = ?, email = ?, updated_by = UUID_TO_BIN(?), version = version + 1
+		 WHERE id = UUID_TO_BIN(?)`, fullName, storage.PtrOrNil(email), actorID, id)
+	return mapDuplicate(err)
+}
+
 // SetStatus changes ACTIVE/DISABLED.
 func (s *Storage) SetStatus(ctx context.Context, id, status string, actorID *string) error {
 	queryCtx, cancel := s.QueryContext(ctx)
@@ -258,7 +270,8 @@ type roleGrantRow struct {
 	Permission sql.NullString `db:"permission_code"`
 }
 
-// FindRoleGrants loads roles by ID with their permissions. Unknown IDs are simply absent.
+// FindRoleGrants loads roles by ID with the permissions an actor must hold to grant them, i.e.
+// excluding self-service permissions. Unknown IDs are simply absent.
 func (s *Storage) FindRoleGrants(ctx context.Context, roleIDs []string) ([]userdto.RoleGrant, error) {
 	if len(roleIDs) == 0 {
 		return []userdto.RoleGrant{}, nil
@@ -270,7 +283,9 @@ func (s *Storage) FindRoleGrants(ctx context.Context, roleIDs []string) ([]userd
 	err := s.Conn(ctx).SelectContext(queryCtx, &rows, `
 		SELECT BIN_TO_UUID(r.id) AS id, r.code, r.name, r.is_builtin, rp.permission_code
 		  FROM role r
-		  LEFT JOIN role_permission rp ON rp.role_id = r.id
+		  LEFT JOIN (role_permission rp
+		             JOIN permission p ON p.code = rp.permission_code AND p.self_service = 0)
+		         ON rp.role_id = r.id
 		 WHERE r.id IN (`+uuidPlaceholders(len(roleIDs))+`)
 		 ORDER BY r.name, rp.permission_code`, toArgs(roleIDs)...)
 	if err != nil {

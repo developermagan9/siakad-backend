@@ -1,5 +1,6 @@
-// Package role implements role management: custom roles are named sets of permissions. The built-in
-// SUPER_ADMIN role cannot be edited or deleted.
+// Package role implements role management: roles are named sets of permissions. SUPER_ADMIN cannot
+// be edited or deleted; other built-in roles (e.g. MAHASISWA) can have their name, description and
+// permissions adjusted but cannot be deleted.
 package role
 
 import (
@@ -15,6 +16,7 @@ import (
 	roledto "github.com/example/siakad-backend/pkg/dto/role"
 	"github.com/example/siakad-backend/pkg/ids"
 	"github.com/example/siakad-backend/pkg/mysqldb"
+	"github.com/example/siakad-backend/pkg/permission"
 	"github.com/example/siakad-backend/pkg/principal"
 )
 
@@ -107,7 +109,7 @@ func (svc *Service) Update(ctx context.Context, actor *principal.Principal, id s
 	}
 	perms := dedupe(req.Permissions)
 	err := svc.storage.WithTx(ctx, func(ctx context.Context) error {
-		before, err := svc.lockEditable(ctx, id)
+		before, err := svc.lockEditable(ctx, id, false)
 		if err != nil {
 			return err
 		}
@@ -141,7 +143,7 @@ func (svc *Service) Update(ctx context.Context, actor *principal.Principal, id s
 // Delete removes a custom role that is not assigned to anyone.
 func (svc *Service) Delete(ctx context.Context, actor *principal.Principal, id string) error {
 	return svc.storage.WithTx(ctx, func(ctx context.Context) error {
-		before, err := svc.lockEditable(ctx, id)
+		before, err := svc.lockEditable(ctx, id, true)
 		if err != nil {
 			return err
 		}
@@ -160,7 +162,7 @@ func (svc *Service) Delete(ctx context.Context, actor *principal.Principal, id s
 	})
 }
 
-func (svc *Service) lockEditable(ctx context.Context, id string) (*roledto.Role, error) {
+func (svc *Service) lockEditable(ctx context.Context, id string, forDelete bool) (*roledto.Role, error) {
 	if !ids.Valid(id) {
 		return nil, roleNotFound()
 	}
@@ -171,26 +173,31 @@ func (svc *Service) lockEditable(ctx context.Context, id string) (*roledto.Role,
 	if err != nil {
 		return nil, err
 	}
-	if r.Builtin {
-		return nil, apperror.Forbidden("ROLE_BUILTIN", "Peran bawaan tidak dapat diubah atau dihapus.")
+	if r.Code == permission.SuperAdminRole {
+		return nil, apperror.Forbidden("ROLE_BUILTIN", "Peran Super Admin tidak dapat diubah atau dihapus.")
+	}
+	if r.Builtin && forDelete {
+		return nil, apperror.Forbidden("ROLE_BUILTIN", "Peran bawaan tidak dapat dihapus.")
 	}
 	return r, nil
 }
 
-// checkPermissions verifies codes exist and are held by the actor.
+// checkPermissions verifies codes exist and that the actor holds every non self-service one.
+// Self-service permissions only open the holder's own data, so granting them cannot escalate.
 func (svc *Service) checkPermissions(ctx context.Context, actor *principal.Principal, codes []string) error {
 	if len(codes) == 0 {
 		return nil
 	}
-	existing, err := svc.storage.ExistingPermissionCodes(ctx, codes)
+	selfService, err := svc.storage.PermissionFlags(ctx, codes)
 	if err != nil {
 		return err
 	}
 	for _, c := range codes {
-		if !slices.Contains(existing, c) {
+		isSelfService, known := selfService[c]
+		if !known {
 			return apperror.FieldInvalid("permissions", fmt.Sprintf("Izin %q tidak dikenal.", c))
 		}
-		if !actor.Has(c) {
+		if !isSelfService && !actor.Has(c) {
 			return apperror.Forbidden("PERMISSION_GRANT_FORBIDDEN", fmt.Sprintf(
 				"Anda tidak dapat memberikan atau mencabut izin %s karena Anda sendiri tidak memilikinya.", c))
 		}

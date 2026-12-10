@@ -25,25 +25,37 @@ func (s *Storage) ListPermissions(ctx context.Context) ([]roledto.Permission, er
 
 	out := []roledto.Permission{}
 	err := s.Conn(ctx).SelectContext(queryCtx, &out,
-		`SELECT code, module, description FROM permission ORDER BY sort_order, code`)
+		`SELECT code, module, description, self_service FROM permission ORDER BY sort_order, code`)
 	return out, err
 }
 
-// ExistingPermissionCodes returns which of codes exist.
-func (s *Storage) ExistingPermissionCodes(ctx context.Context, codes []string) ([]string, error) {
+type permissionFlagRow struct {
+	Code        string `db:"code"`
+	SelfService bool   `db:"self_service"`
+}
+
+// PermissionFlags returns, for each existing code in codes, whether it is self-service. Unknown
+// codes are absent from the map.
+func (s *Storage) PermissionFlags(ctx context.Context, codes []string) (map[string]bool, error) {
+	out := map[string]bool{}
 	if len(codes) == 0 {
-		return []string{}, nil
+		return out, nil
 	}
 	queryCtx, cancel := s.QueryContext(ctx)
 	defer cancel()
 
-	query, args, err := mysqldb.In(`SELECT code FROM permission WHERE code IN (?)`, codes)
+	query, args, err := mysqldb.In(`SELECT code, self_service FROM permission WHERE code IN (?)`, codes)
 	if err != nil {
 		return nil, err
 	}
-	out := []string{}
-	err = s.Conn(ctx).SelectContext(queryCtx, &out, query, args...)
-	return out, err
+	var rows []permissionFlagRow
+	if err := s.Conn(ctx).SelectContext(queryCtx, &rows, query, args...); err != nil {
+		return nil, err
+	}
+	for _, r := range rows {
+		out[r.Code] = r.SelfService
+	}
+	return out, nil
 }
 
 type roleRow struct {

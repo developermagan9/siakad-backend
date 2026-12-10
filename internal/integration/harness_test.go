@@ -169,10 +169,18 @@ func resetDatabase(t *testing.T, admin *sqlx.DB) {
 		"TRUNCATE TABLE refresh_token",
 		"TRUNCATE TABLE user_session",
 		"TRUNCATE TABLE password_reset_token",
+		"TRUNCATE TABLE student",
+		"TRUNCATE TABLE lecturer",
+		"TRUNCATE TABLE study_program",
+		"TRUNCATE TABLE faculty",
 		"TRUNCATE TABLE user_role",
 		"TRUNCATE TABLE app_user",
 		"DELETE FROM role_permission WHERE role_id IN (SELECT id FROM role WHERE is_builtin = 0)",
 		"DELETE FROM role WHERE is_builtin = 0",
+		// Built-in MAHASISWA is editable; restore its seeded name, description, and permissions (V8).
+		"UPDATE role SET name = 'Mahasiswa', description = 'Peran bawaan mahasiswa, diberikan otomatis saat data mahasiswa dibuat. Izinnya dapat disesuaikan Super Admin.', version = 0 WHERE code = 'MAHASISWA'",
+		"DELETE FROM role_permission WHERE role_id = (SELECT id FROM role WHERE code = 'MAHASISWA')",
+		"INSERT INTO role_permission (role_id, permission_code) SELECT id, 'student:read_own' FROM role WHERE code = 'MAHASISWA'",
 		"SET FOREIGN_KEY_CHECKS = 1",
 	}
 	for _, s := range stmts {
@@ -356,11 +364,19 @@ func expect(t *testing.T, r resp, status int, code string) {
 }
 
 // superAdminRoleID returns the ID of the built-in SUPER_ADMIN role.
-func (e *env) superAdminRoleID() string {
+func (e *env) superAdminRoleID() string { return e.roleID("SUPER_ADMIN") }
+
+// roleID returns the ID of a role by code.
+func (e *env) roleID(code string) string {
 	e.t.Helper()
 	var id string
-	if err := e.admin.Get(&id, "SELECT BIN_TO_UUID(id) FROM role WHERE code = 'SUPER_ADMIN'"); err != nil {
-		e.t.Fatalf("super admin role: %v", err)
+	if err := e.admin.Get(&id, "SELECT BIN_TO_UUID(id) FROM role WHERE code = ?", code); err != nil {
+		e.t.Fatalf("role %s: %v", code, err)
 	}
 	return id
+}
+
+// permissionCount is the number of registered permissions (a super admin holds all of them).
+func (e *env) permissionCount() int {
+	return e.count("SELECT COUNT(*) FROM permission")
 }

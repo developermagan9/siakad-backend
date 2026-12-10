@@ -10,10 +10,15 @@ import (
 	"github.com/example/siakad-backend/internal/httpx"
 	"github.com/example/siakad-backend/internal/middleware"
 	authhandler "github.com/example/siakad-backend/internal/router/restapi/auth"
+	facultieshandler "github.com/example/siakad-backend/internal/router/restapi/faculties"
+	lecturershandler "github.com/example/siakad-backend/internal/router/restapi/lecturers"
 	mehandler "github.com/example/siakad-backend/internal/router/restapi/me"
 	roleshandler "github.com/example/siakad-backend/internal/router/restapi/roles"
+	studentshandler "github.com/example/siakad-backend/internal/router/restapi/students"
 	usershandler "github.com/example/siakad-backend/internal/router/restapi/users"
 	"github.com/example/siakad-backend/internal/router/servicestatus"
+	lecturersvc "github.com/example/siakad-backend/internal/service/lecturer"
+	studentsvc "github.com/example/siakad-backend/internal/service/student"
 	usersvc "github.com/example/siakad-backend/internal/service/user"
 )
 
@@ -23,6 +28,8 @@ import (
 //	GET /me, POST /me/password      any signed-in user, even with a temporary password
 //	everything else                 signed in AND temporary password already replaced
 //	/users, /roles, /permissions    plus the permission checked on each route (user:*, role:*)
+//	/faculties, /study-programs, /lecturers, /students   (faculty:*, lecturer:*, student:*)
+//	GET /me/student                 self-service biodata (student:read_own)
 func buildVersionOne(deps *application.Dependencies) http.Handler {
 	r := chi.NewRouter()
 	svcs := deps.AppServiceList
@@ -46,9 +53,16 @@ func buildVersionOne(deps *application.Dependencies) http.Handler {
 			r.Post("/me/sessions/revoke-others", me.RevokeOtherSessions)
 			r.Delete("/me/sessions/{sessionId}", me.RevokeSession)
 
+			r.Method(http.MethodGet, "/me/student", studentshandler.MineHandler(svcs.StudentSvc))
+
 			r.Route("/users", usershandler.Routes(svcs.UserSvc, usersvc.SortColumns()))
 			r.Route("/roles", roleshandler.Routes(svcs.RoleSvc))
 			r.Method(http.MethodGet, "/permissions", roleshandler.PermissionsHandler(svcs.RoleSvc))
+
+			r.Route("/faculties", facultieshandler.FacultyRoutes(svcs.FacultySvc))
+			r.Route("/study-programs", facultieshandler.StudyProgramRoutes(svcs.FacultySvc))
+			r.Route("/lecturers", lecturershandler.Routes(svcs.LecturerSvc, lecturersvc.SortColumns()))
+			r.Route("/students", studentshandler.Routes(svcs.StudentSvc, studentsvc.SortColumns()))
 		})
 	})
 

@@ -27,6 +27,9 @@ type Permission struct {
 	Code        string `json:"code"`
 	Module      string `json:"module"`
 	Description string `json:"description"`
+	// SelfService permissions only open the holder's own data (suffix _own). They are exempt from
+	// the anti-escalation rule.
+	SelfService bool `json:"selfService" db:"self_service"`
 }
 
 // Role is an entry of GET /api/v1/roles and the body of GET /api/v1/roles/{id}.

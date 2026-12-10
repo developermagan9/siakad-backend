@@ -56,6 +56,7 @@ type Config struct {
 	MaxFailedLogins   int
 	LockoutDuration   time.Duration
 	PasswordResetTTL  time.Duration
+	ActivationTTL     time.Duration
 	FrontendBaseURL   string
 }
 
@@ -116,6 +117,9 @@ func NewServiceWithStorage(cfg Config, store storage, deps Deps) *Service {
 	}
 	if cfg.PasswordResetTTL <= 0 {
 		cfg.PasswordResetTTL = 30 * time.Minute
+	}
+	if cfg.ActivationTTL <= 0 {
+		cfg.ActivationTTL = 7 * 24 * time.Hour
 	}
 	now := deps.Now
 	if now == nil {

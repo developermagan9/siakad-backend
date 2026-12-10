@@ -11,7 +11,7 @@ import (
 type storage interface {
 	WithTx(ctx context.Context, fn func(ctx context.Context) error) error
 	ListPermissions(ctx context.Context) ([]roledto.Permission, error)
-	ExistingPermissionCodes(ctx context.Context, codes []string) ([]string, error)
+	PermissionFlags(ctx context.Context, codes []string) (map[string]bool, error)
 	List(ctx context.Context) ([]roledto.Role, error)
 	Get(ctx context.Context, id string) (*roledto.Role, error)
 	GetForUpdate(ctx context.Context, id string) (*roledto.Role, error)

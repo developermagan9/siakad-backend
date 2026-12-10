@@ -6,13 +6,29 @@ const (
 	// SuperAdminRole implicitly holds every permission, including ones added in later migrations.
 	SuperAdminRole = "SUPER_ADMIN"
 
+	// MahasiswaRole is the built-in student role assigned when a student record is created.
+	MahasiswaRole = "MAHASISWA"
+
 	UserRead  = "user:read"
 	UserWrite = "user:write"
 	RoleRead  = "role:read"
 	RoleWrite = "role:write"
+
+	FacultyRead   = "faculty:read" // faculties and study programs
+	FacultyWrite  = "faculty:write"
+	LecturerRead  = "lecturer:read"
+	LecturerWrite = "lecturer:write"
+	StudentRead   = "student:read" // every student
+	StudentWrite  = "student:write"
+	// StudentReadOwn is self-service: it only opens the holder's own student record.
+	StudentReadOwn = "student:read_own"
 )
 
 // All returns every permission code known to this backend version.
 func All() []string {
-	return []string{UserRead, UserWrite, RoleRead, RoleWrite}
+	return []string{
+		UserRead, UserWrite, RoleRead, RoleWrite,
+		FacultyRead, FacultyWrite, LecturerRead, LecturerWrite,
+		StudentRead, StudentWrite, StudentReadOwn,
+	}
 }

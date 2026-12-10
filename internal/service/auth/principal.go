@@ -59,6 +59,7 @@ func (svc *Service) LoadPrincipal(ctx context.Context, userID, sessionID string)
 		Permissions:        perms,
 		SuperAdmin:         superAdmin,
 		MustChangePassword: row.MustChangePassword,
+		StudentID:          row.StudentID,
 	}, nil
 }
 
@@ -80,5 +81,6 @@ func UserInfo(p *principal.Principal) authdto.UserInfo {
 		Roles:              roles,
 		Permissions:        perms,
 		MustChangePassword: p.MustChangePassword,
+		StudentID:          p.StudentID,
 	}
 }

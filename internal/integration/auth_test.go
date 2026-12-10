@@ -22,7 +22,7 @@ func TestLoginAndForcedPasswordChange(t *testing.T) {
 	if user["mustChangePassword"] != true {
 		t.Fatalf("expected mustChangePassword, got %v", user)
 	}
-	if perms, _ := user["permissions"].([]any); len(perms) != 4 {
+	if perms, _ := user["permissions"].([]any); len(perms) != e.permissionCount() {
 		t.Fatalf("super admin should hold every permission, got %v", perms)
 	}
 	if cookie := c.refreshCookie(); cookie == "" {

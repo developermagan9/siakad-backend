@@ -93,6 +93,8 @@ type Auth struct {
 	SessionMaxAge     time.Duration `mapstructure:"sessionMaxAge"`
 	RefreshReuseGrace time.Duration `mapstructure:"refreshReuseGrace"`
 	PasswordResetTTL  time.Duration `mapstructure:"passwordResetTtl"`
+	// ActivationTTL is how long the "set your password" link for a new account stays valid.
+	ActivationTTL time.Duration `mapstructure:"activationTtl"`
 	// FrontendBaseURL is used to build links in emails (reset password).
 	FrontendBaseURL string `mapstructure:"frontendBaseUrl"`
 }
@@ -218,6 +220,9 @@ func (c *Config) Sanitize() {
 	if c.Auth.PasswordResetTTL <= 0 {
 		c.Auth.PasswordResetTTL = 30 * time.Minute
 	}
+	if c.Auth.ActivationTTL <= 0 {
+		c.Auth.ActivationTTL = 7 * 24 * time.Hour
+	}
 	c.Auth.FrontendBaseURL = strings.TrimRight(strings.TrimSpace(c.Auth.FrontendBaseURL), "/")
 	if c.Auth.FrontendBaseURL == "" {
 		c.Auth.FrontendBaseURL = "http://localhost:5173"
@@ -331,6 +336,7 @@ func setDefaults(v *viper.Viper) {
 	v.SetDefault("auth.sessionMaxAge", "720h")
 	v.SetDefault("auth.refreshReuseGrace", "10s")
 	v.SetDefault("auth.passwordResetTtl", "30m")
+	v.SetDefault("auth.activationTtl", "168h")
 	v.SetDefault("auth.frontendBaseUrl", "http://localhost:5173")
 	v.SetDefault("mail.port", 1035)
 	v.SetDefault("mail.host", "localhost")
