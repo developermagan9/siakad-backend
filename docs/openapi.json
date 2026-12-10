@@ -2,7 +2,7 @@
   "openapi": "3.0.3",
   "info": {
     "title": "SIAKAD API",
-    "version": "0.3.0",
+    "version": "0.4.0",
     "description": "Backend API SIAKAD Universitas Sanata Dharma (Go / go-chi modular monolith).\n\nAutentikasi: access token (JWT, 15 menit) dikirim sebagai `Authorization: Bearer <token>`;\nrefresh token disimpan browser sebagai cookie HttpOnly `siakad_refresh_token` (path\n`/api/v1/auth`) dan diputar setiap `POST /auth/refresh`.\n\nError memakai RFC 7807 (`application/problem+json`) dengan `code` stabil dan `traceId`.\n"
   },
   "servers": [
@@ -33,6 +33,10 @@
     {
       "name": "Academic",
       "description": "Fakultas, program studi, dosen, dan mahasiswa"
+    },
+    {
+      "name": "Rooms",
+      "description": "Ruang kuliah (master data). Izin room:read / room:write."
     }
   ],
   "paths": {
@@ -2049,6 +2053,265 @@
           }
         }
       }
+    },
+    "/api/v1/rooms": {
+      "get": {
+        "tags": [
+          "Rooms"
+        ],
+        "summary": "Daftar ruang kuliah (izin room:read)",
+        "operationId": "listRooms",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "default": "code,asc"
+            },
+            "description": "Field: code, name, building, capacity"
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "maxLength": 100
+            },
+            "description": "Cari kode, nama, atau gedung"
+          },
+          {
+            "name": "type",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/RoomType"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/RoomStatus"
+            }
+          },
+          {
+            "name": "minCapacity",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000
+            },
+            "description": "Hanya ruang dengan kapasitas minimal ini"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoomPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Rooms"
+        ],
+        "summary": "Tambah ruang kuliah (izin room:write)",
+        "operationId": "createRoom",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateRoomRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Dibuat",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Room"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        }
+      }
+    },
+    "/api/v1/rooms/{id}": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/Id"
+        }
+      ],
+      "get": {
+        "tags": [
+          "Rooms"
+        ],
+        "summary": "Detail ruang kuliah (izin room:read)",
+        "operationId": "getRoom",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Room"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "Rooms"
+        ],
+        "summary": "Ubah ruang kuliah (izin room:write)",
+        "operationId": "updateRoom",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateRoomRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Room"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Rooms"
+        ],
+        "summary": "Hapus ruang kuliah (izin room:write)",
+        "operationId": "deleteRoom",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Dihapus"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -3668,6 +3931,240 @@
           },
           "activation": {
             "$ref": "#/components/schemas/StudentActivation"
+          }
+        }
+      },
+      "RoomType": {
+        "type": "string",
+        "enum": [
+          "KELAS",
+          "LAB",
+          "AULA",
+          "SEMINAR"
+        ]
+      },
+      "RoomStatus": {
+        "type": "string",
+        "enum": [
+          "ACTIVE",
+          "INACTIVE"
+        ],
+        "description": "INACTIVE: ruang tidak dipakai (mis. renovasi)"
+      },
+      "Room": {
+        "type": "object",
+        "required": [
+          "id",
+          "code",
+          "name",
+          "building",
+          "floor",
+          "capacity",
+          "type",
+          "status",
+          "notes",
+          "createdAt",
+          "updatedAt",
+          "version"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string",
+            "pattern": "^[A-Z0-9][A-Z0-9_-]{0,19}$",
+            "example": "K-201",
+            "description": "Huruf kapital, angka, '-' atau '_'; unik"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 100,
+            "example": "Ruang Kuliah 201"
+          },
+          "building": {
+            "type": "string",
+            "maxLength": 100,
+            "example": "Gedung K"
+          },
+          "floor": {
+            "type": "integer",
+            "minimum": -5,
+            "maximum": 100,
+            "nullable": true,
+            "example": 2
+          },
+          "capacity": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000,
+            "example": 40
+          },
+          "type": {
+            "$ref": "#/components/schemas/RoomType"
+          },
+          "notes": {
+            "type": "string",
+            "maxLength": 500,
+            "nullable": true,
+            "example": "Proyektor, AC"
+          },
+          "status": {
+            "$ref": "#/components/schemas/RoomStatus"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "RoomPage": {
+        "type": "object",
+        "required": [
+          "items",
+          "page",
+          "size",
+          "totalItems",
+          "totalPages"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Room"
+            }
+          },
+          "page": {
+            "type": "integer"
+          },
+          "size": {
+            "type": "integer"
+          },
+          "totalItems": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "totalPages": {
+            "type": "integer"
+          }
+        }
+      },
+      "CreateRoomRequest": {
+        "type": "object",
+        "required": [
+          "code",
+          "name",
+          "building",
+          "capacity",
+          "type"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^[A-Z0-9][A-Z0-9_-]{0,19}$",
+            "example": "K-201",
+            "description": "Huruf kapital, angka, '-' atau '_'; unik"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 100,
+            "example": "Ruang Kuliah 201"
+          },
+          "building": {
+            "type": "string",
+            "maxLength": 100,
+            "example": "Gedung K"
+          },
+          "floor": {
+            "type": "integer",
+            "minimum": -5,
+            "maximum": 100,
+            "nullable": true,
+            "example": 2
+          },
+          "capacity": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000,
+            "example": 40
+          },
+          "type": {
+            "$ref": "#/components/schemas/RoomType"
+          },
+          "notes": {
+            "type": "string",
+            "maxLength": 500,
+            "nullable": true,
+            "example": "Proyektor, AC"
+          }
+        }
+      },
+      "UpdateRoomRequest": {
+        "type": "object",
+        "required": [
+          "code",
+          "name",
+          "building",
+          "capacity",
+          "type",
+          "status",
+          "version"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^[A-Z0-9][A-Z0-9_-]{0,19}$",
+            "example": "K-201",
+            "description": "Huruf kapital, angka, '-' atau '_'; unik"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 100,
+            "example": "Ruang Kuliah 201"
+          },
+          "building": {
+            "type": "string",
+            "maxLength": 100,
+            "example": "Gedung K"
+          },
+          "floor": {
+            "type": "integer",
+            "minimum": -5,
+            "maximum": 100,
+            "nullable": true,
+            "example": 2
+          },
+          "capacity": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000,
+            "example": 40
+          },
+          "type": {
+            "$ref": "#/components/schemas/RoomType"
+          },
+          "notes": {
+            "type": "string",
+            "maxLength": 500,
+            "nullable": true,
+            "example": "Proyektor, AC"
+          },
+          "status": {
+            "$ref": "#/components/schemas/RoomStatus"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Versi yang terakhir dibaca klien (optimistic locking)"
           }
         }
       }

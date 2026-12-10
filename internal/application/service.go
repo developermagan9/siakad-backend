@@ -8,6 +8,7 @@ import (
 	facultysvc "github.com/example/siakad-backend/internal/service/faculty"
 	lecturersvc "github.com/example/siakad-backend/internal/service/lecturer"
 	rolesvc "github.com/example/siakad-backend/internal/service/role"
+	roomsvc "github.com/example/siakad-backend/internal/service/room"
 	studentsvc "github.com/example/siakad-backend/internal/service/student"
 	usersvc "github.com/example/siakad-backend/internal/service/user"
 	"github.com/example/siakad-backend/pkg/config"
@@ -28,6 +29,7 @@ type AppServiceList struct {
 	RoleSvc     *rolesvc.Service
 	FacultySvc  *facultysvc.Service
 	LecturerSvc *lecturersvc.Service
+	RoomSvc     *roomsvc.Service
 	StudentSvc  *studentsvc.Service
 }
 
@@ -70,5 +72,6 @@ func (s *AppServiceList) BuildAllServices(cfg *config.Config, storageDB *mysqldb
 	s.RoleSvc = rolesvc.NewService(storageDB, s.AuditSvc)
 	s.FacultySvc = facultysvc.NewService(storageDB, s.AuditSvc)
 	s.LecturerSvc = lecturersvc.NewService(storageDB, s.AuditSvc)
+	s.RoomSvc = roomsvc.NewService(storageDB, s.AuditSvc)
 	s.StudentSvc = studentsvc.NewService(storageDB, s.UserSvc, s.AuthSvc, s.AuditSvc, infra.Now)
 }
