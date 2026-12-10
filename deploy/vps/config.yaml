@@ -27,7 +27,7 @@ http:
   trustedProxies: ["172.31.250.1/32"]
 
 cors:
-  allowedOrigins: ["https://siakad.43-156-248-133.sslip.io"]
+  allowedOrigins: ["https://siakad-frontend-seven.vercel.app"]
   allowedMethods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"]
   allowedHeaders: ["Accept", "Authorization", "Content-Type", "Idempotency-Key", "X-Request-Id"]
   exposedHeaders: ["ETag", "Location", "X-Request-Id"]
@@ -47,7 +47,7 @@ auth:
   refreshReuseGrace: 10s
   passwordResetTtl: 30m
   activationTtl: 168h       # tautan "atur kata sandi" untuk akun baru (7 hari)
-  frontendBaseUrl: https://siakad.43-156-248-133.sslip.io
+  frontendBaseUrl: https://siakad-frontend-seven.vercel.app
 
 dbMySQL:
   host: mysql
