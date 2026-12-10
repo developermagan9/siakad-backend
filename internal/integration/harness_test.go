@@ -173,6 +173,7 @@ func resetDatabase(t *testing.T, admin *sqlx.DB) {
 		"TRUNCATE TABLE lecturer",
 		"TRUNCATE TABLE study_program",
 		"TRUNCATE TABLE faculty",
+		"TRUNCATE TABLE room",
 		"TRUNCATE TABLE user_role",
 		"TRUNCATE TABLE app_user",
 		"DELETE FROM role_permission WHERE role_id IN (SELECT id FROM role WHERE is_builtin = 0)",
