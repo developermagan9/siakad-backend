@@ -42,6 +42,8 @@ type UserInfo struct {
 	Roles              []principal.Role `json:"roles"`
 	Permissions        []string         `json:"permissions"`
 	MustChangePassword bool             `json:"mustChangePassword"`
+	// StudentID is set when the account belongs to a student (self-service menu & pages).
+	StudentID *string `json:"studentId"`
 }
 
 // AuthResponse models POST /auth/login and /auth/refresh. The refresh token is only ever sent as an
@@ -99,6 +101,7 @@ type PrincipalRow struct {
 	MustChangePassword bool
 	SessionExpiresAt   time.Time
 	SessionRevokedAt   *time.Time
+	StudentID          *string
 }
 
 // SessionRecord is a user_session row.

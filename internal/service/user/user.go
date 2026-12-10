@@ -315,6 +315,47 @@ func (svc *Service) RevokeSessions(ctx context.Context, actor *principal.Princip
 	return revoked, err
 }
 
+// CreateLinkedAccount creates a login account inside the caller's transaction and assigns one role.
+// The account starts with an unknown random password; the caller then sends an activation link or
+// issues a temporary password. Role assignment follows the same anti-escalation rule as SetRoles.
+func (svc *Service) CreateLinkedAccount(ctx context.Context, actor *principal.Principal, in userdto.LinkedAccount) (string, error) {
+	roleID, err := svc.storage.FindRoleIDByCode(ctx, in.RoleCode)
+	if err != nil {
+		return "", fmt.Errorf("find role %s: %w", in.RoleCode, err)
+	}
+	grants, err := svc.resolveAssignableRoles(ctx, actor, []string{roleID})
+	if err != nil {
+		return "", err
+	}
+	hash, err := password.Hash(password.Generate(16))
+	if err != nil {
+		return "", err
+	}
+	id := ids.New()
+	email := normalizeEmail(in.Email)
+	if err := svc.storage.Insert(ctx, userdto.NewRecord{
+		ID: id, Username: strings.TrimSpace(in.Username), FullName: strings.TrimSpace(in.FullName),
+		Email: email, PasswordHash: hash, MustChangePassword: true, CreatedBy: &actor.UserID,
+	}); err != nil {
+		return "", mapStorageErr(err)
+	}
+	if err := svc.storage.ReplaceRoles(ctx, id, []string{roleID}, &actor.UserID); err != nil {
+		return "", err
+	}
+	if err := svc.record(ctx, actor, "USER_CREATED", id, nil, map[string]any{
+		"username": in.Username, "fullName": in.FullName, "email": email, "roles": grantCodes(grants),
+		"linked": true,
+	}); err != nil {
+		return "", err
+	}
+	return id, nil
+}
+
+// UpdateLinkedAccount keeps an account's name and email in sync with the record that owns it.
+func (svc *Service) UpdateLinkedAccount(ctx context.Context, actor *principal.Principal, userID, fullName string, email *string) error {
+	return mapStorageErr(svc.storage.UpdateNameEmail(ctx, userID, strings.TrimSpace(fullName), normalizeEmail(email), &actor.UserID))
+}
+
 // CreateSuperAdmin bootstraps the first Super Admin from the command line (cmd/admin). The password
 // must be changed at first login.
 func (svc *Service) CreateSuperAdmin(ctx context.Context, username, fullName string, email *string, plain string, ifNotExists bool) (bool, error) {

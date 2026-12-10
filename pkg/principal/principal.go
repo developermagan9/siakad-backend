@@ -26,6 +26,8 @@ type Principal struct {
 	Permissions        []string // effective permissions; a super admin gets every known code
 	SuperAdmin         bool
 	MustChangePassword bool
+	// StudentID is set when the user is linked to a student record (self-service "own" data).
+	StudentID *string
 }
 
 // Has reports whether the principal holds the permission.
@@ -34,6 +36,16 @@ func (p *Principal) Has(perm string) bool {
 		return false
 	}
 	return p.SuperAdmin || slices.Contains(p.Permissions, perm)
+}
+
+// HasAny reports whether the principal holds at least one of perms.
+func (p *Principal) HasAny(perms []string) bool {
+	for _, perm := range perms {
+		if p.Has(perm) {
+			return true
+		}
+	}
+	return false
 }
 
 // HasAll reports whether the principal holds every permission in perms.

@@ -70,14 +70,23 @@ Kata sandi dibaca dari `SIAKAD_ADMIN_PASSWORD` (atau stdin) agar tidak muncul di
 | Kata sandi | Argon2id. Kebijakan: 8–128 karakter, ada huruf dan angka, tidak memuat username, bukan kata sandi umum (`pkg/password/policy.go`, dicerminkan di frontend) |
 | Kata sandi sementara | Akun baru dan reset oleh admin wajib ganti kata sandi; sampai diganti hanya `GET /me` dan `POST /me/password` yang bisa dipakai (`PASSWORD_CHANGE_REQUIRED`) |
 | Lupa kata sandi | `POST /auth/password/forgot` selalu menjawab sama (tidak membocorkan akun mana yang ada). Tautan sekali pakai, 30 menit, dikirim lewat email di background. Reset mengakhiri semua sesi |
-| Audit | Login (berhasil/gagal/terkunci), logout, ganti/reset kata sandi, dan semua perubahan pengguna/peran dicatat di `audit_log` (append-only). Perubahan data dan audit-nya ditulis dalam **transaksi yang sama** |
+| Aktivasi akun mahasiswa | Akun dibuat bersama data mahasiswa (username = NIM, peran `MAHASISWA`, hash acak). Bila ada email dan mail aktif: tautan sekali pakai (`auth.activationTtl`, default 7 hari) dikirim **setelah** transaksi commit. Bila tidak: kata sandi sementara acak dikembalikan sekali di respons dan wajib diganti saat login. Tidak memakai tanggal lahir |
+| Audit | Login (berhasil/gagal/terkunci), logout, ganti/reset kata sandi, dan semua perubahan pengguna/peran/data akademik dicatat di `audit_log` (append-only). Perubahan data dan audit-nya ditulis dalam **transaksi yang sama** |
 
 ## RBAC
 
 - Izin didefinisikan di `pkg/permission` dan didaftarkan lewat migrasi (`permission`). Saat ini:
-  `user:read`, `user:write`, `role:read`, `role:write`.
+  `user:read`, `user:write`, `role:read`, `role:write`, `faculty:read`, `faculty:write`,
+  `lecturer:read`, `lecturer:write`, `student:read`, `student:write`, `student:read_own`.
 - Peran = kumpulan izin. `SUPER_ADMIN` (bawaan, tidak bisa diubah/dihapus) otomatis memiliki
-  **semua** izin, termasuk izin yang ditambahkan nanti.
+  **semua** izin, termasuk izin yang ditambahkan nanti. `MAHASISWA` (bawaan) tidak bisa dihapus
+  dan kodenya tetap, tetapi nama/deskripsi/izinnya boleh diubah Super Admin lewat UI
+  (`ROLE_BUILTIN` untuk aksi yang ditolak).
+- **Izin swalayan** (`permission.self_service = 1`, akhiran `_own`) hanya membuka data milik
+  pemegangnya, mis. `student:read_own` → `GET /me/student`. Izin ini dikecualikan dari aturan
+  anti-eskalasi di bawah, sehingga admin dengan `user:write` bisa memberi peran `MAHASISWA` walau
+  tidak memiliki `student:read_own`. Jangan pernah menandai swalayan izin yang membuka data orang lain.
+- Principal membawa `studentId` (LEFT JOIN `student`) agar frontend tahu akun terhubung ke mahasiswa.
 - Setiap rute memeriksa izinnya sendiri: `middleware.RequirePermission(permission.UserWrite)`.
   Lihat ringkasan aturan akses di `internal/router/restapi/v1.go`.
 - Aturan anti-eskalasi (di service, diuji di `internal/integration`):
@@ -101,6 +110,15 @@ Kata sandi dibaca dari `SIAKAD_ADMIN_PASSWORD` (atau stdin) agar tidak muncul di
 | POST/PATCH/PUT | `/users`, `/users/{id}`, `/users/{id}/roles`, `/users/{id}/status`, `/users/{id}/unlock`, `/users/{id}/reset-password`, `/users/{id}/revoke-sessions` | `user:read` + `user:write` |
 | GET | `/permissions`, `/roles`, `/roles/{id}` | `role:read` |
 | POST/PATCH/DELETE | `/roles`, `/roles/{id}` | `role:read` + `role:write` |
+| GET | `/me/student` | `student:read_own` (404 `STUDENT_PROFILE_NOT_FOUND` bila akun tidak terhubung) |
+| GET | `/faculties` (beserta prodinya) | `faculty:read` |
+| POST/PATCH/DELETE | `/faculties`, `/faculties/{id}`, `/study-programs`, `/study-programs/{id}` | `faculty:read` + `faculty:write` |
+| GET | `/study-programs` | salah satu: `faculty:read`, `student:read`, `lecturer:read` (pilihan di form) |
+| GET | `/lecturers` (page, size, sort, q, studyProgramId, status) | salah satu: `lecturer:read`, `student:read` (pilihan dosen wali) |
+| GET | `/lecturers/{id}` | `lecturer:read` |
+| POST/PATCH | `/lecturers`, `/lecturers/{id}` | `lecturer:read` + `lecturer:write` |
+| GET | `/students` (page, size, sort, q, studyProgramId, entryYear, status, advisorId) · `/students/{id}` | `student:read` |
+| POST/PATCH | `/students`, `/students/{id}`, `/students/{id}/activation` | `student:read` + `student:write` |
 
 Detail skema ada di `docs/openapi.json` (sumber tipe TypeScript frontend lewat `pnpm gen:api`).
 `TestOpenAPIMatchesRoutes` gagal bila ada rute yang belum didokumentasikan atau sebaliknya.
@@ -126,7 +144,7 @@ dapat di-override lewat environment variable. Template produksi: `config-templat
 | `SERVER_PORT` | `8080` | |
 
 Pengaturan auth lain (`auth.maxFailedLogins`, `lockoutDuration`, `sessionMaxAge`,
-`refreshReuseGrace`, `passwordResetTtl`) ada di `config.yaml`.
+`refreshReuseGrace`, `passwordResetTtl`, `activationTtl`) ada di `config.yaml`.
 
 ## Akun database
 
@@ -146,9 +164,9 @@ internal/
 ├── httpx/             JSON, RFC 7807, decode + validasi request
 ├── middleware/        RequestID, ClientInfo, RequestLogger, Recoverer, SecurityHeaders,
 │                      Authenticate, RequirePasswordChanged, RequirePermission
-├── router/restapi/    chi router; auth, me, users, roles
-├── service/           logika bisnis per modul: auth, user, role, audit
-├── storage/           akses DB sqlx per modul: auth, user, role, audit
+├── router/restapi/    chi router; auth, me, users, roles, faculties, lecturers, students
+├── service/           logika bisnis per modul: auth, user, role, audit, faculty, lecturer, student
+├── storage/           akses DB sqlx per modul: auth, user, role, audit, faculty, lecturer, student
 └── integration/       tes integrasi HTTP + MySQL sungguhan
 pkg/                   apperror, config, jwtauth, mysqldb (transaksi), password, permission,
                        principal, ratelimit, mailer, pagination, validator, clientip, dto, ...
@@ -158,7 +176,9 @@ Batas modul ditegakkan otomatis oleh `internal/architecture_test.go`: layer `rou
 mengakses `storage`, `service/<modul>` hanya boleh mengakses `storage/<modul>` miliknya sendiri,
 dan `pkg/` tidak boleh mengimpor `internal/`. Antar-modul berkomunikasi lewat interface yang
 dideklarasikan di sisi pemakai (contoh: `service/user` memakai `credentialManager` yang
-diimplementasikan `service/auth`).
+diimplementasikan `service/auth`; `service/student` membuat akun lewat `accountManager`
+(`service/user.CreateLinkedAccount`) dan aktivasi lewat `activator` (`service/auth`), semuanya dalam
+satu transaksi).
 
 **Transaksi** dibawa lewat context (`mysqldb.Storage.WithTx`): semua method storage dari modul
 mana pun yang dipanggil dengan context itu ikut transaksi yang sama.
@@ -196,7 +216,8 @@ make test-integration
 
 ## Belum dikerjakan
 
-- Modul akademik (master data, kurikulum, KRS, nilai, dst.)
+- Modul akademik lanjutan: kurikulum & mata kuliah, periode akademik, kelas & jadwal, KRS, nilai, dst.
+- Akun login dosen (kolom `lecturer.user_id` sudah ada, belum dipakai) dan impor massal mahasiswa
 - Pembersihan berkala baris `refresh_token`/`user_session`/`password_reset_token` yang sudah kedaluwarsa
 - Cache principal (Redis) bila beban per request perlu diturunkan
 - MFA untuk admin dan SSO kampus (fase lanjut, lihat dokumen 06)

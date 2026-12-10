@@ -16,6 +16,9 @@ var (
 	validate        = validator.New(validator.WithRequiredStructEnabled())
 	usernamePattern = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]{2,99}$`)
 	roleCodePattern = regexp.MustCompile(`^[A-Z][A-Z0-9_]{1,49}$`)
+	unitCodePattern = regexp.MustCompile(`^[A-Z0-9][A-Z0-9_-]{0,19}$`)
+	digitsPattern   = regexp.MustCompile(`^[0-9]+$`)
+	nimPattern      = regexp.MustCompile(`^[A-Za-z0-9]{3,20}$`)
 )
 
 func init() {
@@ -35,6 +38,15 @@ func init() {
 	})
 	_ = validate.RegisterValidation("rolecode", func(fl validator.FieldLevel) bool {
 		return roleCodePattern.MatchString(fl.Field().String())
+	})
+	_ = validate.RegisterValidation("unitcode", func(fl validator.FieldLevel) bool {
+		return unitCodePattern.MatchString(fl.Field().String())
+	})
+	_ = validate.RegisterValidation("digits", func(fl validator.FieldLevel) bool {
+		return digitsPattern.MatchString(fl.Field().String())
+	})
+	_ = validate.RegisterValidation("nim", func(fl validator.FieldLevel) bool {
+		return nimPattern.MatchString(fl.Field().String())
 	})
 }
 
@@ -93,6 +105,16 @@ func message(fe validator.FieldError) string {
 		return "Huruf kapital, angka, dan garis bawah; diawali huruf (contoh: ADMIN_PRODI)."
 	case "gte":
 		return fmt.Sprintf("Minimal %s.", fe.Param())
+	case "lte":
+		return fmt.Sprintf("Maksimal %s.", fe.Param())
+	case "unitcode":
+		return "Huruf kapital, angka, garis bawah, atau tanda hubung; maksimal 20 karakter (contoh: FST)."
+	case "digits":
+		return "Hanya boleh angka."
+	case "nim":
+		return "3–20 karakter huruf atau angka."
+	case "datetime":
+		return "Format tanggal harus YYYY-MM-DD."
 	default:
 		return fmt.Sprintf("Tidak valid (aturan %s).", fe.Tag())
 	}

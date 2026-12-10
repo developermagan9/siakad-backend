@@ -45,6 +45,7 @@ auth:
   sessionMaxAge: 720h
   refreshReuseGrace: 10s
   passwordResetTtl: 30m
+  activationTtl: 168h       # tautan "atur kata sandi" untuk akun baru (7 hari)
   frontendBaseUrl: https://siakad.example.ac.id
 
 dbMySQL:

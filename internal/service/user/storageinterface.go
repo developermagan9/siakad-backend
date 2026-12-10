@@ -19,6 +19,7 @@ type storage interface {
 	Insert(ctx context.Context, rec userdto.NewRecord) error
 	UpdateProfile(ctx context.Context, id, username string, email *string, fullName string, version int64, actorID *string) error
 	SetStatus(ctx context.Context, id, status string, actorID *string) error
+	UpdateNameEmail(ctx context.Context, id, fullName string, email *string, actorID *string) error
 	ReplaceRoles(ctx context.Context, userID string, roleIDs []string, actorID *string) error
 	FindRoleGrants(ctx context.Context, roleIDs []string) ([]userdto.RoleGrant, error)
 	CountOtherActiveSuperAdmins(ctx context.Context, userID string) (int, error)

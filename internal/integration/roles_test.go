@@ -13,15 +13,20 @@ func TestRoleManagement(t *testing.T) {
 
 	perms := admin.do("GET", "/api/v1/permissions", nil)
 	expect(t, perms, http.StatusOK, "")
-	if len(perms.list) != 4 {
-		t.Fatalf("expected 4 permissions: %s", perms.raw)
+	if len(perms.list) != e.permissionCount() {
+		t.Fatalf("expected %d permissions: %s", e.permissionCount(), perms.raw)
 	}
 
 	list := admin.do("GET", "/api/v1/roles", nil)
-	if len(list.list) != 1 {
-		t.Fatalf("expected only SUPER_ADMIN: %s", list.raw)
+	if len(list.list) != 2 {
+		t.Fatalf("expected built-in SUPER_ADMIN and MAHASISWA: %s", list.raw)
 	}
-	super := list.list[0].(map[string]any)
+	var super map[string]any
+	for _, raw := range list.list {
+		if r := raw.(map[string]any); r["code"] == "SUPER_ADMIN" {
+			super = r
+		}
+	}
 	if super["builtin"] != true || super["userCount"] != float64(1) {
 		t.Fatalf("unexpected built-in role: %v", super)
 	}

@@ -76,3 +76,22 @@ func RequirePermission(perms ...string) func(http.Handler) http.Handler {
 		})
 	}
 }
+
+// RequireAnyPermission responds 403 unless the principal holds at least one of perms (e.g. a list
+// used as a dropdown by several modules).
+func RequireAnyPermission(perms ...string) func(http.Handler) http.Handler {
+	return func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			p := principal.From(r.Context())
+			if p == nil {
+				httpx.Error(w, r, apperror.Unauthorized("UNAUTHORIZED", "Token autentikasi diperlukan."))
+				return
+			}
+			if !p.HasAny(perms) {
+				httpx.Error(w, r, apperror.Forbidden("FORBIDDEN", "Anda tidak memiliki izin untuk tindakan ini."))
+				return
+			}
+			next.ServeHTTP(w, r)
+		})
+	}
+}

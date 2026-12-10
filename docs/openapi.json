@@ -2,7 +2,7 @@
   "openapi": "3.0.3",
   "info": {
     "title": "SIAKAD API",
-    "version": "0.2.0",
+    "version": "0.3.0",
     "description": "Backend API SIAKAD Universitas Sanata Dharma (Go / go-chi modular monolith).\n\nAutentikasi: access token (JWT, 15 menit) dikirim sebagai `Authorization: Bearer <token>`;\nrefresh token disimpan browser sebagai cookie HttpOnly `siakad_refresh_token` (path\n`/api/v1/auth`) dan diputar setiap `POST /auth/refresh`.\n\nError memakai RFC 7807 (`application/problem+json`) dengan `code` stabil dan `traceId`.\n"
   },
   "servers": [
@@ -29,6 +29,10 @@
     },
     {
       "name": "Status"
+    },
+    {
+      "name": "Academic",
+      "description": "Fakultas, program studi, dosen, dan mahasiswa"
     }
   ],
   "paths": {
@@ -1157,6 +1161,894 @@
           }
         }
       }
+    },
+    "/api/v1/me/student": {
+      "get": {
+        "tags": [
+          "Me"
+        ],
+        "summary": "Biodata mahasiswa milik sendiri (swalayan)",
+        "operationId": "getMyStudent",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudentDetail"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
+    "/api/v1/faculties": {
+      "get": {
+        "tags": [
+          "Academic"
+        ],
+        "summary": "Daftar fakultas beserta program studinya",
+        "operationId": "listFaculties",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Faculty"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Academic"
+        ],
+        "summary": "Tambah fakultas",
+        "operationId": "createFaculty",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Dibuat",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Faculty"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateFacultyRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/faculties/{id}": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/Id"
+        }
+      ],
+      "patch": {
+        "tags": [
+          "Academic"
+        ],
+        "summary": "Ubah fakultas",
+        "operationId": "updateFaculty",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Faculty"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateFacultyRequest"
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Academic"
+        ],
+        "summary": "Hapus fakultas tanpa program studi",
+        "operationId": "deleteFaculty",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Dihapus"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        }
+      }
+    },
+    "/api/v1/study-programs": {
+      "get": {
+        "tags": [
+          "Academic"
+        ],
+        "summary": "Daftar program studi (izin faculty:read, student:read, atau lecturer:read)",
+        "operationId": "listStudyPrograms",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/StudyProgram"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        },
+        "parameters": [
+          {
+            "name": "facultyId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "Academic"
+        ],
+        "summary": "Tambah program studi",
+        "operationId": "createStudyProgram",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Dibuat",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudyProgram"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateStudyProgramRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/study-programs/{id}": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/Id"
+        }
+      ],
+      "patch": {
+        "tags": [
+          "Academic"
+        ],
+        "summary": "Ubah program studi",
+        "operationId": "updateStudyProgram",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudyProgram"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateStudyProgramRequest"
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Academic"
+        ],
+        "summary": "Hapus program studi yang tidak dipakai",
+        "operationId": "deleteStudyProgram",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Dihapus"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        }
+      }
+    },
+    "/api/v1/lecturers": {
+      "get": {
+        "tags": [
+          "Academic"
+        ],
+        "summary": "Daftar dosen (izin lecturer:read atau student:read)",
+        "operationId": "listLecturers",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LecturerPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        },
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "default": "fullName,asc"
+            },
+            "description": "Field: fullName, nidn, status"
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "maxLength": 100
+            },
+            "description": "Cari nama, NIDN, atau email"
+          },
+          {
+            "name": "studyProgramId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "ACTIVE",
+                "INACTIVE"
+              ]
+            }
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "Academic"
+        ],
+        "summary": "Tambah dosen",
+        "operationId": "createLecturer",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Dibuat",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Lecturer"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateLecturerRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/lecturers/{id}": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/Id"
+        }
+      ],
+      "get": {
+        "tags": [
+          "Academic"
+        ],
+        "summary": "Detail dosen",
+        "operationId": "getLecturer",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Lecturer"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "Academic"
+        ],
+        "summary": "Ubah dosen",
+        "operationId": "updateLecturer",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Lecturer"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateLecturerRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/students": {
+      "get": {
+        "tags": [
+          "Academic"
+        ],
+        "summary": "Daftar mahasiswa",
+        "operationId": "listStudents",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudentPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        },
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "default": "nim,asc"
+            },
+            "description": "Field: nim, fullName, entryYear, status"
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "maxLength": 100
+            },
+            "description": "Cari NIM atau nama"
+          },
+          {
+            "name": "studyProgramId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "entryYear",
+            "in": "query",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/StudentStatus"
+            }
+          },
+          {
+            "name": "advisorId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "Academic"
+        ],
+        "summary": "Tambah mahasiswa beserta akun login (username = NIM, peran Mahasiswa)",
+        "operationId": "createStudent",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Dibuat",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreateStudentResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateStudentRequest"
+              }
+            }
+          }
+        },
+        "description": "Bila mahasiswa punya email dan email aktif di server, tautan \"atur kata sandi\" (berlaku 7 hari) dikirim ke email; bila tidak, respons berisi kata sandi sementara yang hanya ditampilkan sekali."
+      }
+    },
+    "/api/v1/students/{id}": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/Id"
+        }
+      ],
+      "get": {
+        "tags": [
+          "Academic"
+        ],
+        "summary": "Detail mahasiswa",
+        "operationId": "getStudent",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudentDetail"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "Academic"
+        ],
+        "summary": "Ubah data mahasiswa (NIM tidak dapat diubah)",
+        "operationId": "updateStudent",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudentDetail"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateStudentRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/students/{id}/activation": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/Id"
+        }
+      ],
+      "post": {
+        "tags": [
+          "Academic"
+        ],
+        "summary": "Kirim ulang aktivasi akun (tautan email atau kata sandi sementara baru)",
+        "operationId": "resendStudentActivation",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudentActivation"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1385,7 +2277,8 @@
           "fullName",
           "roles",
           "permissions",
-          "mustChangePassword"
+          "mustChangePassword",
+          "studentId"
         ],
         "properties": {
           "id": {
@@ -1417,6 +2310,12 @@
           },
           "mustChangePassword": {
             "type": "boolean"
+          },
+          "studentId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "Terisi bila akun milik mahasiswa"
           }
         }
       },
@@ -1797,7 +2696,8 @@
         "required": [
           "code",
           "module",
-          "description"
+          "description",
+          "selfService"
         ],
         "properties": {
           "code": {
@@ -1809,6 +2709,10 @@
           },
           "description": {
             "type": "string"
+          },
+          "selfService": {
+            "type": "boolean",
+            "description": "Izin swalayan (_own): hanya membuka data milik pemegangnya; dikecualikan dari aturan anti-eskalasi"
           }
         }
       },
@@ -1922,6 +2826,848 @@
           "version": {
             "type": "integer",
             "format": "int64"
+          }
+        }
+      },
+      "StudyProgramLevel": {
+        "type": "string",
+        "enum": [
+          "D3",
+          "D4",
+          "S1",
+          "S2",
+          "S3",
+          "PROFESI"
+        ]
+      },
+      "Faculty": {
+        "type": "object",
+        "required": [
+          "id",
+          "code",
+          "name",
+          "studyPrograms",
+          "createdAt",
+          "updatedAt",
+          "version"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "studyPrograms": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StudyProgram"
+            }
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "StudyProgram": {
+        "type": "object",
+        "required": [
+          "id",
+          "facultyId",
+          "facultyCode",
+          "facultyName",
+          "code",
+          "name",
+          "level",
+          "studentCount",
+          "lecturerCount",
+          "createdAt",
+          "updatedAt",
+          "version"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "facultyId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "facultyCode": {
+            "type": "string"
+          },
+          "facultyName": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "level": {
+            "$ref": "#/components/schemas/StudyProgramLevel"
+          },
+          "studentCount": {
+            "type": "integer"
+          },
+          "lecturerCount": {
+            "type": "integer"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "CreateFacultyRequest": {
+        "type": "object",
+        "required": [
+          "code",
+          "name"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^[A-Z0-9][A-Z0-9_-]{0,19}$"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 150
+          }
+        }
+      },
+      "UpdateFacultyRequest": {
+        "type": "object",
+        "required": [
+          "code",
+          "name",
+          "version"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^[A-Z0-9][A-Z0-9_-]{0,19}$"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 150
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "CreateStudyProgramRequest": {
+        "type": "object",
+        "required": [
+          "facultyId",
+          "code",
+          "name",
+          "level"
+        ],
+        "properties": {
+          "facultyId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string",
+            "pattern": "^[A-Z0-9][A-Z0-9_-]{0,19}$"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 150
+          },
+          "level": {
+            "$ref": "#/components/schemas/StudyProgramLevel"
+          }
+        }
+      },
+      "UpdateStudyProgramRequest": {
+        "type": "object",
+        "required": [
+          "facultyId",
+          "code",
+          "name",
+          "level",
+          "version"
+        ],
+        "properties": {
+          "facultyId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string",
+            "pattern": "^[A-Z0-9][A-Z0-9_-]{0,19}$"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 150
+          },
+          "level": {
+            "$ref": "#/components/schemas/StudyProgramLevel"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "StudyProgramRef": {
+        "type": "object",
+        "required": [
+          "id",
+          "code",
+          "name",
+          "level"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "level": {
+            "$ref": "#/components/schemas/StudyProgramLevel"
+          }
+        }
+      },
+      "LecturerStatus": {
+        "type": "string",
+        "enum": [
+          "ACTIVE",
+          "INACTIVE"
+        ]
+      },
+      "Lecturer": {
+        "type": "object",
+        "required": [
+          "id",
+          "nidn",
+          "fullName",
+          "email",
+          "studyProgram",
+          "status",
+          "adviseeCount",
+          "createdAt",
+          "updatedAt",
+          "version"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "nidn": {
+            "type": "string",
+            "nullable": true
+          },
+          "fullName": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string",
+            "nullable": true
+          },
+          "studyProgram": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/StudyProgramRef"
+              }
+            ],
+            "nullable": true
+          },
+          "status": {
+            "$ref": "#/components/schemas/LecturerStatus"
+          },
+          "adviseeCount": {
+            "type": "integer",
+            "description": "Jumlah mahasiswa bimbingan (dosen wali)"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "LecturerPage": {
+        "type": "object",
+        "required": [
+          "items",
+          "page",
+          "size",
+          "totalItems",
+          "totalPages"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Lecturer"
+            }
+          },
+          "page": {
+            "type": "integer"
+          },
+          "size": {
+            "type": "integer"
+          },
+          "totalItems": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "totalPages": {
+            "type": "integer"
+          }
+        }
+      },
+      "CreateLecturerRequest": {
+        "type": "object",
+        "required": [
+          "fullName"
+        ],
+        "properties": {
+          "nidn": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 20,
+            "pattern": "^[0-9]+$"
+          },
+          "fullName": {
+            "type": "string",
+            "maxLength": 150
+          },
+          "email": {
+            "type": "string",
+            "nullable": true,
+            "format": "email",
+            "maxLength": 254
+          },
+          "studyProgramId": {
+            "type": "string",
+            "nullable": true,
+            "format": "uuid"
+          }
+        }
+      },
+      "UpdateLecturerRequest": {
+        "type": "object",
+        "required": [
+          "fullName",
+          "status",
+          "version"
+        ],
+        "properties": {
+          "nidn": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 20,
+            "pattern": "^[0-9]+$"
+          },
+          "fullName": {
+            "type": "string",
+            "maxLength": 150
+          },
+          "email": {
+            "type": "string",
+            "nullable": true,
+            "format": "email",
+            "maxLength": 254
+          },
+          "studyProgramId": {
+            "type": "string",
+            "nullable": true,
+            "format": "uuid"
+          },
+          "status": {
+            "$ref": "#/components/schemas/LecturerStatus"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "StudentStatus": {
+        "type": "string",
+        "enum": [
+          "ACTIVE",
+          "LEAVE",
+          "GRADUATED",
+          "DROPPED_OUT",
+          "INACTIVE"
+        ],
+        "description": "ACTIVE aktif, LEAVE cuti, GRADUATED lulus, DROPPED_OUT keluar/DO, INACTIVE nonaktif"
+      },
+      "Gender": {
+        "type": "string",
+        "enum": [
+          "L",
+          "P"
+        ]
+      },
+      "StudentSummary": {
+        "type": "object",
+        "required": [
+          "id",
+          "nim",
+          "fullName",
+          "studyProgram",
+          "entryYear",
+          "status",
+          "advisorName"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "nim": {
+            "type": "string"
+          },
+          "fullName": {
+            "type": "string"
+          },
+          "studyProgram": {
+            "$ref": "#/components/schemas/StudyProgramRef"
+          },
+          "entryYear": {
+            "type": "integer"
+          },
+          "status": {
+            "$ref": "#/components/schemas/StudentStatus"
+          },
+          "advisorName": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "StudentPage": {
+        "type": "object",
+        "required": [
+          "items",
+          "page",
+          "size",
+          "totalItems",
+          "totalPages"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StudentSummary"
+            }
+          },
+          "page": {
+            "type": "integer"
+          },
+          "size": {
+            "type": "integer"
+          },
+          "totalItems": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "totalPages": {
+            "type": "integer"
+          }
+        }
+      },
+      "StudentAccount": {
+        "type": "object",
+        "required": [
+          "status",
+          "locked",
+          "mustChangePassword",
+          "lastLoginAt"
+        ],
+        "properties": {
+          "status": {
+            "$ref": "#/components/schemas/UserStatus"
+          },
+          "locked": {
+            "type": "boolean"
+          },
+          "mustChangePassword": {
+            "type": "boolean"
+          },
+          "lastLoginAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        }
+      },
+      "FacultyRef": {
+        "type": "object",
+        "required": [
+          "id",
+          "code",
+          "name"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
+      "AdvisorRef": {
+        "type": "object",
+        "required": [
+          "id",
+          "fullName",
+          "nidn",
+          "email"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "fullName": {
+            "type": "string"
+          },
+          "nidn": {
+            "type": "string",
+            "nullable": true
+          },
+          "email": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "StudentDetail": {
+        "type": "object",
+        "required": [
+          "id",
+          "userId",
+          "nim",
+          "fullName",
+          "email",
+          "studyProgram",
+          "faculty",
+          "entryYear",
+          "status",
+          "gender",
+          "birthPlace",
+          "birthDate",
+          "phone",
+          "address",
+          "advisor",
+          "createdAt",
+          "updatedAt",
+          "version"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "userId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "nim": {
+            "type": "string"
+          },
+          "fullName": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string",
+            "nullable": true
+          },
+          "studyProgram": {
+            "$ref": "#/components/schemas/StudyProgramRef"
+          },
+          "faculty": {
+            "$ref": "#/components/schemas/FacultyRef"
+          },
+          "entryYear": {
+            "type": "integer"
+          },
+          "status": {
+            "$ref": "#/components/schemas/StudentStatus"
+          },
+          "gender": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Gender"
+              }
+            ],
+            "nullable": true
+          },
+          "birthPlace": {
+            "type": "string",
+            "nullable": true
+          },
+          "birthDate": {
+            "type": "string",
+            "nullable": true,
+            "format": "date"
+          },
+          "phone": {
+            "type": "string",
+            "nullable": true
+          },
+          "address": {
+            "type": "string",
+            "nullable": true
+          },
+          "advisor": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AdvisorRef"
+              }
+            ],
+            "nullable": true
+          },
+          "account": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/StudentAccount"
+              }
+            ],
+            "description": "Hanya untuk administrator (tidak ada di /me/student)"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "CreateStudentRequest": {
+        "type": "object",
+        "required": [
+          "nim",
+          "fullName",
+          "studyProgramId",
+          "entryYear"
+        ],
+        "properties": {
+          "nim": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9]{3,20}$",
+            "description": "Juga menjadi username login"
+          },
+          "fullName": {
+            "type": "string",
+            "maxLength": 150
+          },
+          "email": {
+            "type": "string",
+            "nullable": true,
+            "format": "email",
+            "maxLength": 254
+          },
+          "studyProgramId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "entryYear": {
+            "type": "integer",
+            "minimum": 1950,
+            "maximum": 2100
+          },
+          "gender": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Gender"
+              }
+            ],
+            "nullable": true
+          },
+          "birthPlace": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 100
+          },
+          "birthDate": {
+            "type": "string",
+            "nullable": true,
+            "format": "date"
+          },
+          "phone": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 30
+          },
+          "address": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 500
+          },
+          "advisorId": {
+            "type": "string",
+            "nullable": true,
+            "format": "uuid"
+          }
+        }
+      },
+      "UpdateStudentRequest": {
+        "type": "object",
+        "required": [
+          "fullName",
+          "studyProgramId",
+          "entryYear",
+          "status",
+          "version"
+        ],
+        "properties": {
+          "fullName": {
+            "type": "string",
+            "maxLength": 150
+          },
+          "email": {
+            "type": "string",
+            "nullable": true,
+            "format": "email",
+            "maxLength": 254
+          },
+          "studyProgramId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "entryYear": {
+            "type": "integer",
+            "minimum": 1950,
+            "maximum": 2100
+          },
+          "gender": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Gender"
+              }
+            ],
+            "nullable": true
+          },
+          "birthPlace": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 100
+          },
+          "birthDate": {
+            "type": "string",
+            "nullable": true,
+            "format": "date"
+          },
+          "phone": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 30
+          },
+          "address": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 500
+          },
+          "advisorId": {
+            "type": "string",
+            "nullable": true,
+            "format": "uuid"
+          },
+          "status": {
+            "$ref": "#/components/schemas/StudentStatus"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "StudentActivation": {
+        "type": "object",
+        "required": [
+          "method",
+          "email",
+          "temporaryPassword"
+        ],
+        "properties": {
+          "method": {
+            "type": "string",
+            "enum": [
+              "EMAIL",
+              "TEMPORARY_PASSWORD"
+            ]
+          },
+          "email": {
+            "type": "string",
+            "nullable": true
+          },
+          "temporaryPassword": {
+            "type": "string",
+            "nullable": true,
+            "description": "Hanya terisi untuk metode TEMPORARY_PASSWORD; ditampilkan sekali"
+          }
+        }
+      },
+      "CreateStudentResponse": {
+        "type": "object",
+        "required": [
+          "student",
+          "activation"
+        ],
+        "properties": {
+          "student": {
+            "$ref": "#/components/schemas/StudentDetail"
+          },
+          "activation": {
+            "$ref": "#/components/schemas/StudentActivation"
           }
         }
       }

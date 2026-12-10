@@ -5,7 +5,10 @@ import (
 
 	auditsvc "github.com/example/siakad-backend/internal/service/audit"
 	authsvc "github.com/example/siakad-backend/internal/service/auth"
+	facultysvc "github.com/example/siakad-backend/internal/service/faculty"
+	lecturersvc "github.com/example/siakad-backend/internal/service/lecturer"
 	rolesvc "github.com/example/siakad-backend/internal/service/role"
+	studentsvc "github.com/example/siakad-backend/internal/service/student"
 	usersvc "github.com/example/siakad-backend/internal/service/user"
 	"github.com/example/siakad-backend/pkg/config"
 	"github.com/example/siakad-backend/pkg/jwtauth"
@@ -18,11 +21,14 @@ import (
 // AppServiceList holds all domain services wired in the composition root,
 // matching his-backend/internal/application/service.go.
 type AppServiceList struct {
-	log      *logger.Logger
-	AuditSvc *auditsvc.Service
-	AuthSvc  *authsvc.Service
-	UserSvc  *usersvc.Service
-	RoleSvc  *rolesvc.Service
+	log         *logger.Logger
+	AuditSvc    *auditsvc.Service
+	AuthSvc     *authsvc.Service
+	UserSvc     *usersvc.Service
+	RoleSvc     *rolesvc.Service
+	FacultySvc  *facultysvc.Service
+	LecturerSvc *lecturersvc.Service
+	StudentSvc  *studentsvc.Service
 }
 
 // ServiceInfra are infrastructure collaborators shared by services.
@@ -50,6 +56,7 @@ func (s *AppServiceList) BuildAllServices(cfg *config.Config, storageDB *mysqldb
 		MaxFailedLogins:   cfg.Auth.MaxFailedLogins,
 		LockoutDuration:   cfg.Auth.LockoutDuration,
 		PasswordResetTTL:  cfg.Auth.PasswordResetTTL,
+		ActivationTTL:     cfg.Auth.ActivationTTL,
 		FrontendBaseURL:   cfg.Auth.FrontendBaseURL,
 	}, storageDB, authsvc.Deps{
 		Log:       s.log,
@@ -61,4 +68,7 @@ func (s *AppServiceList) BuildAllServices(cfg *config.Config, storageDB *mysqldb
 	})
 	s.UserSvc = usersvc.NewService(storageDB, s.AuthSvc, s.AuditSvc, infra.Now)
 	s.RoleSvc = rolesvc.NewService(storageDB, s.AuditSvc)
+	s.FacultySvc = facultysvc.NewService(storageDB, s.AuditSvc)
+	s.LecturerSvc = lecturersvc.NewService(storageDB, s.AuditSvc)
+	s.StudentSvc = studentsvc.NewService(storageDB, s.UserSvc, s.AuthSvc, s.AuditSvc, infra.Now)
 }

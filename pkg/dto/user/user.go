@@ -104,13 +104,22 @@ type NewRecord struct {
 	CreatedBy          *string
 }
 
-// RoleGrant is a role with its permissions, used to check what an actor may assign.
+// RoleGrant is a role with the permissions an actor must hold to assign it (self-service
+// permissions excluded).
 type RoleGrant struct {
 	ID          string
 	Code        string
 	Name        string
 	Builtin     bool
 	Permissions []string
+}
+
+// LinkedAccount describes an account created on behalf of another module (e.g. a student record).
+type LinkedAccount struct {
+	Username string
+	FullName string
+	Email    *string
+	RoleCode string
 }
 
 // Status filter values accepted by GET /api/v1/users.
