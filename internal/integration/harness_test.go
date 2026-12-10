@@ -1,5 +1,5 @@
 // Package integration_test runs the real HTTP router against a real MySQL database (siakad_test,
-// migrated by siakad-migrations). Enable with SIAKAD_INTEGRATION=1; see README "Tes integrasi".
+// migrated by siakad-migrations). Enable with SIAKAD_INTEGRATION=1; see DEVELOPMENT.md "Tes integrasi".
 package integration_test
 
 import (
