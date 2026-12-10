@@ -23,6 +23,7 @@ type Op struct {
 	ID      string
 	Summary string
 	Access  Access
+	Tag     string
 
 	Query  any
 	Req    any
@@ -126,6 +127,7 @@ func New(info Info) *Doc {
 	r.DefaultOptions = append(r.DefaultOptions,
 		jsonschema.InterceptDefName(defName),
 		jsonschema.InterceptProp(applyFieldRules),
+		jsonschema.InterceptSchema(enumNotNull),
 	)
 	comps := r.SpecEns().ComponentsEns()
 	comps.SecuritySchemesEns().
@@ -153,6 +155,9 @@ func (d *Doc) add(method, path, tag string, extraErrors []int, op Op) {
 	oc.SetID(op.ID)
 	oc.SetSummary(op.Summary)
 	oc.SetDescription("Akses: " + op.Access.describe() + ".")
+	if op.Tag != "" {
+		tag = op.Tag
+	}
 	if tag != "" {
 		oc.SetTags(tag)
 	}
@@ -207,6 +212,11 @@ func (d *Doc) add(method, path, tag string, extraErrors []int, op Op) {
 				}
 			}
 			o["security"] = list
+		}
+		if op.Req != nil {
+			if body := dig(o, "requestBody"); body != nil {
+				body["required"] = true
+			}
 		}
 		if op.Sort != nil {
 			setSortParam(o, op.Sort)

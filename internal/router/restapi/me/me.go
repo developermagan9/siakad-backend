@@ -5,7 +5,9 @@ import (
 	"context"
 	"net/http"
 
+	"github.com/example/siakad-backend/internal/apidoc"
 	"github.com/example/siakad-backend/internal/httpx"
+	"github.com/example/siakad-backend/internal/middleware"
 	authsvc "github.com/example/siakad-backend/internal/service/auth"
 	"github.com/example/siakad-backend/pkg/apperror"
 	authdto "github.com/example/siakad-backend/pkg/dto/auth"
@@ -81,4 +83,22 @@ func (h *Handler) RevokeOtherSessions(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	httpx.WriteJSON(w, http.StatusOK, authdto.RevokeResult{Revoked: n})
+}
+
+func Routes(h *Handler, extra ...func(*apidoc.Router)) func(*apidoc.Router) {
+	return func(r *apidoc.Router) {
+		r.Get("/", h.Get, apidoc.Op{ID: "getCurrentUser", Summary: "Pengguna saat ini beserta peran dan izin efektif", Access: apidoc.LoginOnly(), Resp: authdto.UserInfo{}})
+		r.Post("/password", h.ChangePassword, apidoc.Op{ID: "changePassword", Summary: "Ganti kata sandi sendiri", Access: apidoc.LoginOnly(),
+			Req: authdto.ChangePasswordRequest{}, Errors: []int{http.StatusTooManyRequests}})
+		r.Group(func(r *apidoc.Router) {
+			r.Use(middleware.RequirePasswordChanged)
+			r.DocErrors(http.StatusForbidden)
+			r.Get("/sessions", h.Sessions, apidoc.Op{ID: "listMySessions", Summary: "Sesi aktif (perangkat yang sedang masuk)", Access: apidoc.LoginOnly(), Resp: []authdto.SessionInfo{}})
+			r.Post("/sessions/revoke-others", h.RevokeOtherSessions, apidoc.Op{ID: "revokeMyOtherSessions", Summary: "Keluar dari semua perangkat lain", Access: apidoc.LoginOnly(), Resp: authdto.RevokeResult{}})
+			r.Delete("/sessions/{sessionId}", h.RevokeSession, apidoc.Op{ID: "revokeMySession", Summary: "Akhiri satu sesi", Access: apidoc.LoginOnly()})
+			for _, register := range extra {
+				register(r)
+			}
+		})
+	}
 }

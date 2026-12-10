@@ -71,10 +71,11 @@ func applyFieldRules(p jsonschema.InterceptPropParams) error {
 		required = true
 	}
 	requiredPtr := !isResponse && isPtr && strings.Contains(validateTag, "required")
-	if ft.Kind() == reflect.Slice || requiredPtr {
+	omitted := isResponse && strings.Contains(jsonTag, "omitempty")
+	if ft.Kind() == reflect.Slice || requiredPtr || omitted {
 		dropNull(s)
 	}
-	if isPtr && !requiredPtr && s.Ref != nil && ft.Elem().Kind() == reflect.Struct {
+	if isPtr && !requiredPtr && !omitted && s.Ref != nil {
 		ref := *s.Ref
 		s.Ref = nil
 		s.AllOf = []jsonschema.SchemaOrBool{{TypeObject: &jsonschema.Schema{Ref: &ref}}}
@@ -161,4 +162,18 @@ func dropNull(s *jsonschema.Schema) {
 	} else {
 		s.Type.SliceOfSimpleTypeValues = keep
 	}
+}
+
+func enumNotNull(p jsonschema.InterceptSchemaParams) (bool, error) {
+	if !p.Processed || !p.Value.IsValid() || p.Schema == nil || len(p.Schema.Enum) == 0 {
+		return false, nil
+	}
+	t := p.Value.Type()
+	for t.Kind() == reflect.Pointer {
+		t = t.Elem()
+	}
+	if t.Name() != "" && t.Implements(reflect.TypeOf((*jsonschema.Enum)(nil)).Elem()) {
+		dropNull(p.Schema)
+	}
+	return false, nil
 }

@@ -9,10 +9,8 @@ import (
 	"net/http"
 	"strconv"
 
-	"github.com/go-chi/chi/v5"
-
+	"github.com/example/siakad-backend/internal/apidoc"
 	"github.com/example/siakad-backend/internal/httpx"
-	"github.com/example/siakad-backend/internal/middleware"
 	"github.com/example/siakad-backend/pkg/apperror"
 	roomdto "github.com/example/siakad-backend/pkg/dto/room"
 	"github.com/example/siakad-backend/pkg/pagination"
@@ -34,19 +32,23 @@ type handler struct {
 	sortColumns map[string]string
 }
 
-// Routes mounts /rooms. Menulis butuh room:read + room:write (penulis selalu juga pembaca).
-func Routes(svc Service, sortColumns map[string]string) func(chi.Router) {
+func Routes(svc Service, sortColumns map[string]string) func(*apidoc.Router) {
 	h := &handler{svc: svc, sortColumns: sortColumns}
-	read := middleware.RequirePermission(permission.RoomRead)
-	write := middleware.RequirePermission(permission.RoomRead, permission.RoomWrite)
-	return func(r chi.Router) {
-		r.With(read).Get("/", h.list)
-		r.With(write).Post("/", h.create)
-		r.With(read).Get("/{id}", h.get)
-		r.With(write).Patch("/{id}", h.update)
-		r.With(write).Delete("/{id}", h.delete)
+	read := apidoc.Perm(permission.RoomRead)
+	write := apidoc.Perm(permission.RoomRead, permission.RoomWrite)
+	return func(r *apidoc.Router) {
+		r.Get("/", h.list, apidoc.Op{ID: "listRooms", Summary: "Daftar ruang kuliah", Access: read,
+			Query: roomdto.ListQuery{}, Resp: pagination.Page[roomdto.Room]{}, Sort: apidoc.Sort("code,asc", sortColumns)})
+		r.Post("/", h.create, apidoc.Op{ID: "createRoom", Summary: "Tambah ruang kuliah", Access: write,
+			Req: roomdto.CreateRoomRequest{}, Resp: roomdto.Room{}, Status: http.StatusCreated, Errors: conflict})
+		r.Get("/{id}", h.get, apidoc.Op{ID: "getRoom", Summary: "Detail ruang kuliah", Access: read, Resp: roomdto.Room{}})
+		r.Patch("/{id}", h.update, apidoc.Op{ID: "updateRoom", Summary: "Ubah ruang kuliah", Access: write,
+			Req: roomdto.UpdateRoomRequest{}, Resp: roomdto.Room{}, Errors: conflict})
+		r.Delete("/{id}", h.delete, apidoc.Op{ID: "deleteRoom", Summary: "Hapus ruang kuliah", Access: write})
 	}
 }
+
+var conflict = []int{http.StatusConflict}
 
 func (h *handler) list(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()

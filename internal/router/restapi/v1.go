@@ -6,6 +6,7 @@ import (
 	"github.com/go-chi/chi/v5"
 
 	"github.com/example/siakad-backend/docs"
+	"github.com/example/siakad-backend/internal/apidoc"
 	"github.com/example/siakad-backend/internal/application"
 	"github.com/example/siakad-backend/internal/httpx"
 	"github.com/example/siakad-backend/internal/middleware"
@@ -33,44 +34,59 @@ import (
 //	/faculties, /study-programs, /lecturers, /students   (faculty:*, lecturer:*, student:*)
 //	/rooms                          ruang kuliah (room:*)
 //	GET /me/student                 self-service biodata (student:read_own)
-func buildVersionOne(deps *application.Dependencies) http.Handler {
-	r := chi.NewRouter()
+func buildVersionOne(deps *application.Dependencies, prefix string) (http.Handler, *apidoc.Doc) {
+	mux := chi.NewRouter()
 	svcs := deps.AppServiceList
+	doc := apidoc.New(apidoc.Info{
+		Title:       "SIAKAD API",
+		Version:     deps.AppInfo.Version,
+		Description: apiDescription,
+		Tags: []apidoc.Tag{
+			{Name: "Auth", Description: "Login, sesi, dan reset kata sandi (publik)"},
+			{Name: "Me", Description: "Akun pengguna yang sedang masuk"},
+			{Name: "Users", Description: "Manajemen pengguna"},
+			{Name: "Roles", Description: "Peran dan izin"},
+			{Name: "Status"},
+			{Name: "Academic", Description: "Fakultas, program studi, dosen, dan mahasiswa"},
+			{Name: "Rooms", Description: "Ruang kuliah"},
+		},
+	})
+	r := apidoc.NewRouter(mux, doc, prefix)
 
-	r.Get("/swagger", docs.ServeSwaggerUI)
-	r.Mount("/service-status", servicestatus.Handler(deps.AppInfo))
+	mux.Get("/swagger", docs.ServeSwaggerUI)
+	servicestatus.Route(deps.AppInfo)(r)
+	r.Route("/auth", "Auth", authhandler.Routes(svcs.AuthSvc, deps.TokenAuth, deps.Cfg.IsProduction()))
 
-	r.Route("/auth", authhandler.Routes(svcs.AuthSvc, deps.TokenAuth, deps.Cfg.IsProduction()))
-
-	me := mehandler.NewHandler(svcs.AuthSvc)
-	r.Group(func(r chi.Router) {
+	r.Group(func(r *apidoc.Router) {
 		r.Use(middleware.Authenticate(deps.TokenAuth, svcs.AuthSvc))
+		r.Route("/me", "Me", mehandler.Routes(mehandler.NewHandler(svcs.AuthSvc), studentshandler.MineRoute(svcs.StudentSvc)))
 
-		r.Get("/me", me.Get)
-		r.Post("/me/password", me.ChangePassword)
-
-		r.Group(func(r chi.Router) {
+		r.Group(func(r *apidoc.Router) {
 			r.Use(middleware.RequirePasswordChanged)
+			r.DocErrors(http.StatusForbidden)
 
-			r.Get("/me/sessions", me.Sessions)
-			r.Post("/me/sessions/revoke-others", me.RevokeOtherSessions)
-			r.Delete("/me/sessions/{sessionId}", me.RevokeSession)
+			r.Route("/users", "Users", usershandler.Routes(svcs.UserSvc, usersvc.SortColumns()))
+			r.Route("/roles", "Roles", roleshandler.Routes(svcs.RoleSvc))
+			roleshandler.PermissionsRoute(svcs.RoleSvc)(r)
 
-			r.Method(http.MethodGet, "/me/student", studentshandler.MineHandler(svcs.StudentSvc))
-
-			r.Route("/users", usershandler.Routes(svcs.UserSvc, usersvc.SortColumns()))
-			r.Route("/roles", roleshandler.Routes(svcs.RoleSvc))
-			r.Method(http.MethodGet, "/permissions", roleshandler.PermissionsHandler(svcs.RoleSvc))
-
-			r.Route("/faculties", facultieshandler.FacultyRoutes(svcs.FacultySvc))
-			r.Route("/study-programs", facultieshandler.StudyProgramRoutes(svcs.FacultySvc))
-			r.Route("/lecturers", lecturershandler.Routes(svcs.LecturerSvc, lecturersvc.SortColumns()))
-			r.Route("/students", studentshandler.Routes(svcs.StudentSvc, studentsvc.SortColumns()))
-			r.Route("/rooms", roomshandler.Routes(svcs.RoomSvc, roomsvc.SortColumns()))
+			r.Route("/faculties", "Academic", facultieshandler.FacultyRoutes(svcs.FacultySvc))
+			r.Route("/study-programs", "Academic", facultieshandler.StudyProgramRoutes(svcs.FacultySvc))
+			r.Route("/lecturers", "Academic", lecturershandler.Routes(svcs.LecturerSvc, lecturersvc.SortColumns()))
+			r.Route("/students", "Academic", studentshandler.Routes(svcs.StudentSvc, studentsvc.SortColumns()))
+			r.Route("/rooms", "Rooms", roomshandler.Routes(svcs.RoomSvc, roomsvc.SortColumns()))
 		})
 	})
 
-	r.NotFound(httpx.NotFound)
-	r.MethodNotAllowed(httpx.MethodNotAllowed)
-	return r
+	mux.NotFound(httpx.NotFound)
+	mux.MethodNotAllowed(httpx.MethodNotAllowed)
+	return mux, doc
 }
+
+const apiDescription = `Backend API SIAKAD Universitas Sanata Dharma (Go / go-chi modular monolith).
+
+Autentikasi: access token (JWT, 15 menit) dikirim sebagai ` + "`Authorization: Bearer <token>`" + `;
+refresh token disimpan browser sebagai cookie HttpOnly ` + "`siakad_refresh_token`" + ` (path
+` + "`/api/v1/auth`" + `) dan diputar setiap ` + "`POST /auth/refresh`" + `.
+
+Error memakai RFC 7807 (` + "`application/problem+json`" + `) dengan ` + "`code`" + ` stabil dan ` + "`traceId`" + `.
+`
