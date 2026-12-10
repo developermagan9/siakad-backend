@@ -119,3 +119,19 @@ func message(fe validator.FieldError) string {
 		return fmt.Sprintf("Tidak valid (aturan %s).", fe.Tag())
 	}
 }
+
+func Pattern(tag string) string {
+	switch tag {
+	case "username":
+		return usernamePattern.String()
+	case "rolecode":
+		return roleCodePattern.String()
+	case "unitcode":
+		return unitCodePattern.String()
+	case "digits":
+		return digitsPattern.String()
+	case "nim":
+		return nimPattern.String()
+	}
+	return ""
+}
