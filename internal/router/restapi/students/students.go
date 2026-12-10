@@ -7,10 +7,8 @@ import (
 	"net/http"
 	"strconv"
 
-	"github.com/go-chi/chi/v5"
-
+	"github.com/example/siakad-backend/internal/apidoc"
 	"github.com/example/siakad-backend/internal/httpx"
-	"github.com/example/siakad-backend/internal/middleware"
 	"github.com/example/siakad-backend/pkg/apperror"
 	studentdto "github.com/example/siakad-backend/pkg/dto/student"
 	"github.com/example/siakad-backend/pkg/pagination"
@@ -33,26 +31,30 @@ type handler struct {
 	sortColumns map[string]string
 }
 
-// Routes mounts /students.
-func Routes(svc Service, sortColumns map[string]string) func(chi.Router) {
+func Routes(svc Service, sortColumns map[string]string) func(*apidoc.Router) {
 	h := &handler{svc: svc, sortColumns: sortColumns}
-	read := middleware.RequirePermission(permission.StudentRead)
-	write := middleware.RequirePermission(permission.StudentRead, permission.StudentWrite)
-	return func(r chi.Router) {
-		r.With(read).Get("/", h.list)
-		r.With(write).Post("/", h.create)
-		r.With(read).Get("/{id}", h.get)
-		r.With(write).Patch("/{id}", h.update)
-		r.With(write).Post("/{id}/activation", h.resendActivation)
+	read := apidoc.Perm(permission.StudentRead)
+	write := apidoc.Perm(permission.StudentRead, permission.StudentWrite)
+	return func(r *apidoc.Router) {
+		r.Get("/", h.list, apidoc.Op{ID: "listStudents", Summary: "Daftar mahasiswa", Access: read,
+			Query: studentdto.ListQuery{}, Resp: pagination.Page[studentdto.Summary]{}, Sort: apidoc.Sort("nim,asc", sortColumns)})
+		r.Post("/", h.create, apidoc.Op{ID: "createStudent", Summary: "Tambah mahasiswa beserta akun login (username = NIM, peran Mahasiswa)", Access: write,
+			Req: studentdto.CreateStudentRequest{}, Resp: studentdto.CreateResponse{}, Status: http.StatusCreated, Errors: []int{http.StatusConflict}})
+		r.Get("/{id}", h.get, apidoc.Op{ID: "getStudent", Summary: "Detail mahasiswa", Access: read, Resp: studentdto.Detail{}})
+		r.Patch("/{id}", h.update, apidoc.Op{ID: "updateStudent", Summary: "Ubah data mahasiswa (NIM tidak dapat diubah)", Access: write,
+			Req: studentdto.UpdateStudentRequest{}, Resp: studentdto.Detail{}, Errors: []int{http.StatusConflict}})
+		r.Post("/{id}/activation", h.resendActivation, apidoc.Op{ID: "resendStudentActivation", Summary: "Kirim ulang aktivasi akun (tautan email atau kata sandi sementara baru)", Access: write, Resp: studentdto.Activation{}})
 	}
 }
 
-// MineHandler serves GET /me/student.
-func MineHandler(svc Service) http.Handler {
-	return middleware.RequirePermission(permission.StudentReadOwn)(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		out, err := svc.Mine(r.Context(), principal.From(r.Context()))
-		respond(w, r, http.StatusOK, out, err)
-	}))
+func MineRoute(svc Service) func(*apidoc.Router) {
+	return func(r *apidoc.Router) {
+		r.Get("/student", func(w http.ResponseWriter, r *http.Request) {
+			out, err := svc.Mine(r.Context(), principal.From(r.Context()))
+			respond(w, r, http.StatusOK, out, err)
+		}, apidoc.Op{ID: "getMyStudent", Summary: "Biodata mahasiswa milik sendiri (swalayan)", Access: apidoc.Perm(permission.StudentReadOwn),
+			Resp: studentdto.Detail{}, Errors: []int{http.StatusNotFound}})
+	}
 }
 
 func (h *handler) list(w http.ResponseWriter, r *http.Request) {

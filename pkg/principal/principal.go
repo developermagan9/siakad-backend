@@ -15,6 +15,8 @@ type Role struct {
 	Name string `json:"name"`
 }
 
+func (Role) SchemaName() string { return "RoleRef" }
+
 // Principal is the authenticated user plus the session the request belongs to.
 type Principal struct {
 	UserID             string

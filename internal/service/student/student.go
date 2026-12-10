@@ -97,7 +97,7 @@ func (svc *Service) Create(ctx context.Context, actor *principal.Principal, req 
 	nim := strings.TrimSpace(req.NIM)
 	rec := studentdto.Record{
 		ID: ids.New(), NIM: nim, FullName: strings.TrimSpace(req.FullName), StudyProgramID: req.StudyProgramID,
-		EntryYear: req.EntryYear, Status: studentdto.StatusActive, Gender: trimPtr(req.Gender),
+		EntryYear: req.EntryYear, Status: string(studentdto.StatusActive), Gender: genderStr(req.Gender),
 		BirthPlace: trimPtr(req.BirthPlace), BirthDate: trimPtr(req.BirthDate), Phone: trimPtr(req.Phone),
 		Address: trimPtr(req.Address), AdvisorID: trimPtr(req.AdvisorID), ActorID: &actor.UserID,
 	}
@@ -174,8 +174,8 @@ func (svc *Service) Update(ctx context.Context, actor *principal.Principal, id s
 		}
 		rec := studentdto.Record{
 			ID: id, UserID: row.UserID, NIM: row.NIM, FullName: strings.TrimSpace(req.FullName),
-			StudyProgramID: req.StudyProgramID, EntryYear: req.EntryYear, Status: req.Status,
-			Gender: trimPtr(req.Gender), BirthPlace: trimPtr(req.BirthPlace), BirthDate: trimPtr(req.BirthDate),
+			StudyProgramID: req.StudyProgramID, EntryYear: req.EntryYear, Status: string(req.Status),
+			Gender: genderStr(req.Gender), BirthPlace: trimPtr(req.BirthPlace), BirthDate: trimPtr(req.BirthDate),
 			Phone: trimPtr(req.Phone), Address: trimPtr(req.Address), AdvisorID: trimPtr(req.AdvisorID),
 			ActorID: &actor.UserID, Version: *req.Version,
 		}
@@ -283,7 +283,7 @@ func snapshot(r studentdto.Record, email *string) map[string]any {
 }
 
 func validStatus(s string) bool {
-	switch s {
+	switch studentdto.StudentStatus(s) {
 	case studentdto.StatusActive, studentdto.StatusLeave, studentdto.StatusGraduated, studentdto.StatusDroppedOut, studentdto.StatusInactive:
 		return true
 	}
@@ -307,4 +307,12 @@ func trimPtr(s *string) *string {
 		return nil
 	}
 	return &t
+}
+
+func genderStr(g *studentdto.Gender) *string {
+	if g == nil {
+		return nil
+	}
+	s := string(*g)
+	return trimPtr(&s)
 }

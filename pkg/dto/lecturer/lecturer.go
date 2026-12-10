@@ -1,12 +1,21 @@
 package lecturer
 
-import "time"
+import (
+	"time"
+
+	facultydto "github.com/example/siakad-backend/pkg/dto/faculty"
+	"github.com/example/siakad-backend/pkg/pagination"
+)
 
 // Lecturer statuses (lecturer.status).
+type LecturerStatus string
+
 const (
-	StatusActive   = "ACTIVE"
-	StatusInactive = "INACTIVE"
+	StatusActive   LecturerStatus = "ACTIVE"
+	StatusInactive LecturerStatus = "INACTIVE"
 )
+
+func (LecturerStatus) Enum() []any { return []any{StatusActive, StatusInactive} }
 
 // ---- Requests --------------------------------------------------------------------------------
 
@@ -18,23 +27,17 @@ type CreateLecturerRequest struct {
 }
 
 type UpdateLecturerRequest struct {
-	NIDN           *string `json:"nidn" validate:"omitempty,digits,max=20"`
-	FullName       string  `json:"fullName" validate:"required,max=150"`
-	Email          *string `json:"email" validate:"omitempty,email,max=254"`
-	StudyProgramID *string `json:"studyProgramId" validate:"omitempty,uuid"`
-	Status         string  `json:"status" validate:"required,oneof=ACTIVE INACTIVE"`
-	Version        *int64  `json:"version" validate:"required"`
+	NIDN           *string        `json:"nidn" validate:"omitempty,digits,max=20"`
+	FullName       string         `json:"fullName" validate:"required,max=150"`
+	Email          *string        `json:"email" validate:"omitempty,email,max=254"`
+	StudyProgramID *string        `json:"studyProgramId" validate:"omitempty,uuid"`
+	Status         LecturerStatus `json:"status" validate:"required,oneof=ACTIVE INACTIVE"`
+	Version        *int64         `json:"version" validate:"required"`
 }
 
 // ---- Responses -------------------------------------------------------------------------------
 
-// StudyProgramRef is a short reference to a study program.
-type StudyProgramRef struct {
-	ID    string `json:"id"`
-	Code  string `json:"code"`
-	Name  string `json:"name"`
-	Level string `json:"level"`
-}
+type StudyProgramRef = facultydto.StudyProgramRef
 
 // Lecturer is an entry of GET /lecturers and the body of GET /lecturers/{id}.
 type Lecturer struct {
@@ -43,7 +46,7 @@ type Lecturer struct {
 	FullName     string           `json:"fullName"`
 	Email        *string          `json:"email"`
 	StudyProgram *StudyProgramRef `json:"studyProgram"`
-	Status       string           `json:"status"`
+	Status       LecturerStatus   `json:"status"`
 	AdviseeCount int              `json:"adviseeCount"`
 	CreatedAt    time.Time        `json:"createdAt"`
 	UpdatedAt    time.Time        `json:"updatedAt"`
@@ -57,7 +60,13 @@ type Record struct {
 	FullName       string
 	Email          *string
 	StudyProgramID *string
-	Status         string
+	Status         LecturerStatus
 	ActorID        *string
 	Version        int64
+}
+
+type ListQuery struct {
+	pagination.Query
+	StudyProgramID string         `query:"studyProgramId" format:"uuid"`
+	Status         LecturerStatus `query:"status"`
 }

@@ -5,9 +5,9 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/go-chi/chi/v5"
 	"github.com/jmoiron/sqlx"
 
+	"github.com/example/siakad-backend/internal/apidoc"
 	"github.com/example/siakad-backend/internal/httpx"
 	"github.com/example/siakad-backend/pkg/appinfo"
 	"github.com/example/siakad-backend/pkg/problem"
@@ -24,6 +24,8 @@ type StatusResponse struct {
 	AppDesc    string `json:"appDesc"`
 }
 
+func (StatusResponse) SchemaName() string { return "ServiceStatus" }
+
 // HealthResponse aligns with Spring Actuator health format for existing probes and monitoring.
 type HealthResponse struct {
 	Status     string            `json:"status"`
@@ -31,20 +33,20 @@ type HealthResponse struct {
 }
 
 // Handler mounts service-status routes under /api/v1/service-status.
-func Handler(info appinfo.AppInfo) http.Handler {
-	r := chi.NewRouter()
-	r.Get("/", func(w http.ResponseWriter, r *http.Request) {
-		httpx.WriteJSON(w, http.StatusOK, StatusResponse{
-			StatusCode: http.StatusOK,
-			Version:    info.Version,
-			Tag:        info.Tag,
-			HashCommit: info.HashCommit,
-			BuildTime:  info.BuildTime,
-			AppName:    info.AppName,
-			AppDesc:    info.AppDesc,
-		})
-	})
-	return r
+func Route(info appinfo.AppInfo) func(*apidoc.Router) {
+	return func(r *apidoc.Router) {
+		r.Get("/service-status", func(w http.ResponseWriter, r *http.Request) {
+			httpx.WriteJSON(w, http.StatusOK, StatusResponse{
+				StatusCode: http.StatusOK,
+				Version:    info.Version,
+				Tag:        info.Tag,
+				HashCommit: info.HashCommit,
+				BuildTime:  info.BuildTime,
+				AppName:    info.AppName,
+				AppDesc:    info.AppDesc,
+			})
+		}, apidoc.Op{ID: "getServiceStatus", Summary: "Versi build layanan", Access: apidoc.Public(), Tag: "Status", Resp: StatusResponse{}})
+	}
 }
 
 // HealthHandler serves /health and /actuator/health with a live MySQL ping check.

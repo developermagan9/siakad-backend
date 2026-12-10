@@ -104,7 +104,7 @@ func (svc *Service) CreateStudyProgram(ctx context.Context, actor *principal.Pri
 		} else if err != nil {
 			return err
 		}
-		if err := svc.storage.InsertStudyProgram(ctx, id, req.FacultyID, code, name, req.Level, &actor.UserID); err != nil {
+		if err := svc.storage.InsertStudyProgram(ctx, id, req.FacultyID, code, name, string(req.Level), &actor.UserID); err != nil {
 			return mapErr(err, "Kode program studi sudah dipakai.")
 		}
 		return svc.record(ctx, actor, "STUDY_PROGRAM_CREATED", "study_program", id, nil,
@@ -131,7 +131,7 @@ func (svc *Service) UpdateStudyProgram(ctx context.Context, actor *principal.Pri
 		} else if err != nil {
 			return err
 		}
-		if err := svc.storage.UpdateStudyProgram(ctx, id, req.FacultyID, code, name, req.Level, *req.Version, &actor.UserID); err != nil {
+		if err := svc.storage.UpdateStudyProgram(ctx, id, req.FacultyID, code, name, string(req.Level), *req.Version, &actor.UserID); err != nil {
 			return mapErr(err, "Kode program studi sudah dipakai.")
 		}
 		return svc.record(ctx, actor, "STUDY_PROGRAM_UPDATED", "study_program", id,

@@ -10,7 +10,6 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	"github.com/example/siakad-backend/docs"
 	"github.com/example/siakad-backend/internal/application"
 	restrouter "github.com/example/siakad-backend/internal/router/restapi"
 	"github.com/example/siakad-backend/pkg/clientip"
@@ -34,10 +33,13 @@ func testDeps(t *testing.T) *application.Dependencies {
 	}
 }
 
-// TestOpenAPIMatchesRoutes keeps docs/openapi.json (the source of the frontend's generated types)
-// in sync with the routes actually registered under /api/v1.
 func TestOpenAPIMatchesRoutes(t *testing.T) {
 	router := restrouter.GetRouter(testDeps(t))
+	rec := httptest.NewRecorder()
+	router.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/v3/api-docs", nil))
+	if rec.Code != http.StatusOK {
+		t.Fatalf("/v3/api-docs: %d %s", rec.Code, rec.Body.String())
+	}
 
 	routes := map[string]bool{}
 	_ = chi.Walk(router, func(method, route string, _ http.Handler, _ ...func(http.Handler) http.Handler) error {
@@ -52,8 +54,8 @@ func TestOpenAPIMatchesRoutes(t *testing.T) {
 	var spec struct {
 		Paths map[string]map[string]json.RawMessage `json:"paths"`
 	}
-	if err := json.Unmarshal(docs.OpenAPIJSON, &spec); err != nil {
-		t.Fatalf("docs/openapi.json is not valid JSON: %v", err)
+	if err := json.Unmarshal(rec.Body.Bytes(), &spec); err != nil {
+		t.Fatalf("/v3/api-docs is not valid JSON: %v", err)
 	}
 	documented := map[string]bool{}
 	for path, ops := range spec.Paths {
@@ -79,7 +81,7 @@ func TestOpenAPIMatchesRoutes(t *testing.T) {
 	sort.Strings(missing)
 	sort.Strings(stale)
 	if len(missing) > 0 {
-		t.Errorf("routes missing from docs/openapi.json:\n  %s", strings.Join(missing, "\n  "))
+		t.Errorf("routes registered without apidoc.Op:\n  %s", strings.Join(missing, "\n  "))
 	}
 	if len(stale) > 0 {
 		t.Errorf("documented operations without a route:\n  %s", strings.Join(stale, "\n  "))

@@ -6,10 +6,8 @@ import (
 	"context"
 	"net/http"
 
-	"github.com/go-chi/chi/v5"
-
+	"github.com/example/siakad-backend/internal/apidoc"
 	"github.com/example/siakad-backend/internal/httpx"
-	"github.com/example/siakad-backend/internal/middleware"
 	roledto "github.com/example/siakad-backend/pkg/dto/role"
 	"github.com/example/siakad-backend/pkg/permission"
 	"github.com/example/siakad-backend/pkg/principal"
@@ -29,35 +27,36 @@ type handler struct {
 	svc Service
 }
 
-func read() func(http.Handler) http.Handler { return middleware.RequirePermission(permission.RoleRead) }
-
-func write() func(http.Handler) http.Handler {
-	return middleware.RequirePermission(permission.RoleRead, permission.RoleWrite)
-}
-
-// Routes mounts /roles.
-func Routes(svc Service) func(chi.Router) {
+func Routes(svc Service) func(*apidoc.Router) {
 	h := &handler{svc: svc}
-	return func(r chi.Router) {
-		r.With(read()).Get("/", h.list)
-		r.With(write()).Post("/", h.create)
-		r.With(read()).Get("/{id}", h.get)
-		r.With(write()).Patch("/{id}", h.update)
-		r.With(write()).Delete("/{id}", h.delete)
+	return func(r *apidoc.Router) {
+		r.Get("/", h.list, apidoc.Op{ID: "listRoles", Summary: "Daftar peran", Access: read, Resp: []roledto.Role{}})
+		r.Post("/", h.create, apidoc.Op{ID: "createRole", Summary: "Tambah peran kustom", Access: write,
+			Req: roledto.CreateRoleRequest{}, Resp: roledto.Role{}, Status: http.StatusCreated, Errors: []int{http.StatusConflict}})
+		r.Get("/{id}", h.get, apidoc.Op{ID: "getRole", Summary: "Detail peran", Access: read, Resp: roledto.Role{}})
+		r.Patch("/{id}", h.update, apidoc.Op{ID: "updateRole", Summary: "Ubah peran kustom (berlaku langsung untuk semua pemegang peran)", Access: write,
+			Req: roledto.UpdateRoleRequest{}, Resp: roledto.Role{}, Errors: []int{http.StatusConflict}})
+		r.Delete("/{id}", h.delete, apidoc.Op{ID: "deleteRole", Summary: "Hapus peran kustom yang tidak dipakai", Access: write, Errors: []int{http.StatusConflict}})
 	}
 }
 
-// PermissionsHandler serves GET /permissions.
-func PermissionsHandler(svc Service) http.Handler {
-	return read()(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		perms, err := svc.Permissions(r.Context())
-		if err != nil {
-			httpx.Error(w, r, err)
-			return
-		}
-		httpx.WriteJSON(w, http.StatusOK, perms)
-	}))
+func PermissionsRoute(svc Service) func(*apidoc.Router) {
+	return func(r *apidoc.Router) {
+		r.Get("/permissions", func(w http.ResponseWriter, r *http.Request) {
+			perms, err := svc.Permissions(r.Context())
+			if err != nil {
+				httpx.Error(w, r, err)
+				return
+			}
+			httpx.WriteJSON(w, http.StatusOK, perms)
+		}, apidoc.Op{ID: "listPermissions", Summary: "Katalog izin", Access: read, Tag: "Roles", Resp: []roledto.Permission{}})
+	}
 }
+
+var (
+	read  = apidoc.Perm(permission.RoleRead)
+	write = apidoc.Perm(permission.RoleRead, permission.RoleWrite)
+)
 
 func (h *handler) list(w http.ResponseWriter, r *http.Request) {
 	roles, err := h.svc.List(r.Context())

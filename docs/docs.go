@@ -1,12 +1,6 @@
 package docs
 
-import (
-	_ "embed"
-	"net/http"
-)
-
-//go:embed openapi.json
-var OpenAPIJSON []byte
+import "net/http"
 
 const swaggerUIHTML = `<!doctype html>
 <html lang="id">
@@ -31,13 +25,6 @@ const swaggerUIHTML = `<!doctype html>
   </script>
 </body>
 </html>`
-
-// ServeOpenAPI serves the OpenAPI 3 specification JSON for Swagger UI and pnpm gen:api.
-func ServeOpenAPI(w http.ResponseWriter, r *http.Request) {
-	w.Header().Set("Content-Type", "application/json; charset=utf-8")
-	w.WriteHeader(http.StatusOK)
-	_, _ = w.Write(OpenAPIJSON)
-}
 
 // ServeSwaggerUI renders Swagger UI backed by /v3/api-docs.
 func ServeSwaggerUI(w http.ResponseWriter, r *http.Request) {

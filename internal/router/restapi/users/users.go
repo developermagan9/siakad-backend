@@ -5,10 +5,8 @@ import (
 	"context"
 	"net/http"
 
-	"github.com/go-chi/chi/v5"
-
+	"github.com/example/siakad-backend/internal/apidoc"
 	"github.com/example/siakad-backend/internal/httpx"
-	"github.com/example/siakad-backend/internal/middleware"
 	authdto "github.com/example/siakad-backend/pkg/dto/auth"
 	userdto "github.com/example/siakad-backend/pkg/dto/user"
 	"github.com/example/siakad-backend/pkg/pagination"
@@ -35,22 +33,28 @@ type handler struct {
 	sortColumns map[string]string
 }
 
-// Routes mounts user management. Every route checks its permission explicitly.
-func Routes(svc Service, sortColumns map[string]string) func(chi.Router) {
+func Routes(svc Service, sortColumns map[string]string) func(*apidoc.Router) {
 	h := &handler{svc: svc, sortColumns: sortColumns}
-	read := middleware.RequirePermission(permission.UserRead)
-	write := middleware.RequirePermission(permission.UserRead, permission.UserWrite)
-	return func(r chi.Router) {
-		r.With(read).Get("/", h.list)
-		r.With(write).Post("/", h.create)
-		r.With(read).Get("/{id}", h.get)
-		r.With(write).Patch("/{id}", h.update)
-		r.With(write).Put("/{id}/roles", h.setRoles)
-		r.With(write).Put("/{id}/status", h.setStatus)
-		r.With(write).Post("/{id}/unlock", h.unlock)
-		r.With(write).Post("/{id}/reset-password", h.resetPassword)
-		r.With(read).Get("/{id}/sessions", h.sessions)
-		r.With(write).Post("/{id}/revoke-sessions", h.revokeSessions)
+	read := apidoc.Perm(permission.UserRead)
+	write := apidoc.Perm(permission.UserRead, permission.UserWrite)
+	conflict := []int{http.StatusConflict}
+	return func(r *apidoc.Router) {
+		r.Get("/", h.list, apidoc.Op{ID: "listUsers", Summary: "Daftar pengguna (pagination, pencarian, filter)", Access: read,
+			Query: userdto.ListQuery{}, Resp: pagination.Page[userdto.Summary]{}, Sort: apidoc.Sort("fullName,asc", sortColumns)})
+		r.Post("/", h.create, apidoc.Op{ID: "createUser", Summary: "Tambah pengguna (kata sandi sementara, wajib diganti saat login pertama)", Access: write,
+			Req: userdto.CreateUserRequest{}, Resp: userdto.Detail{}, Status: http.StatusCreated, Errors: conflict})
+		r.Get("/{id}", h.get, apidoc.Op{ID: "getUser", Summary: "Detail pengguna", Access: read, Resp: userdto.Detail{}})
+		r.Patch("/{id}", h.update, apidoc.Op{ID: "updateUser", Summary: "Ubah username, nama, dan email (optimistic locking lewat version)", Access: write,
+			Req: userdto.UpdateUserRequest{}, Resp: userdto.Detail{}, Errors: conflict})
+		r.Put("/{id}/roles", h.setRoles, apidoc.Op{ID: "setUserRoles", Summary: "Atur peran pengguna", Access: write,
+			Req: userdto.SetRolesRequest{}, Resp: userdto.Detail{}, Errors: conflict})
+		r.Put("/{id}/status", h.setStatus, apidoc.Op{ID: "setUserStatus", Summary: "Aktifkan atau nonaktifkan pengguna (menonaktifkan mengakhiri semua sesi)", Access: write,
+			Req: userdto.SetStatusRequest{}, Resp: userdto.Detail{}, Errors: conflict})
+		r.Post("/{id}/unlock", h.unlock, apidoc.Op{ID: "unlockUser", Summary: "Buka kunci akun yang terkunci karena gagal login berulang", Access: write, Resp: userdto.Detail{}})
+		r.Post("/{id}/reset-password", h.resetPassword, apidoc.Op{ID: "resetUserPassword", Summary: "Setel kata sandi sementara (wajib diganti, semua sesi diakhiri)", Access: write,
+			Req: userdto.AdminResetPasswordRequest{}})
+		r.Get("/{id}/sessions", h.sessions, apidoc.Op{ID: "listUserSessions", Summary: "Sesi aktif pengguna", Access: read, Resp: []authdto.SessionInfo{}})
+		r.Post("/{id}/revoke-sessions", h.revokeSessions, apidoc.Op{ID: "revokeUserSessions", Summary: "Paksa keluar dari semua perangkat", Access: write, Resp: authdto.RevokeResult{}})
 	}
 }
 

@@ -7,8 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/go-chi/chi/v5"
-
+	"github.com/example/siakad-backend/internal/apidoc"
 	"github.com/example/siakad-backend/internal/httpx"
 	authsvc "github.com/example/siakad-backend/internal/service/auth"
 	"github.com/example/siakad-backend/pkg/apperror"
@@ -38,16 +37,22 @@ type handler struct {
 	secureCookie bool
 }
 
-// Routes mounts the public auth endpoints. secureCookie forces the Secure cookie attribute (always
-// true outside local development).
-func Routes(svc Service, tokens *jwtauth.JWTAuth, secureCookie bool) func(chi.Router) {
+func Routes(svc Service, tokens *jwtauth.JWTAuth, secureCookie bool) func(*apidoc.Router) {
 	h := &handler{svc: svc, tokens: tokens, secureCookie: secureCookie}
-	return func(r chi.Router) {
-		r.Post("/login", h.login)
-		r.Post("/refresh", h.refresh)
-		r.Post("/logout", h.logout)
-		r.Post("/password/forgot", h.forgotPassword)
-		r.Post("/password/reset", h.resetPassword)
+	public := apidoc.Public()
+	return func(r *apidoc.Router) {
+		r.Post("/login", h.login, apidoc.Op{ID: "login", Summary: "Masuk dengan username (NIM/NIP) atau email", Access: public,
+			Req: authdto.LoginRequest{}, Resp: authdto.AuthResponse{}, SetCookie: true,
+			Errors: []int{http.StatusUnauthorized, http.StatusForbidden, http.StatusTooManyRequests}})
+		r.Post("/refresh", h.refresh, apidoc.Op{ID: "refreshSession", Summary: "Perbarui access token dan putar refresh token", Access: public,
+			Security: []string{"refreshCookie"}, Resp: authdto.AuthResponse{},
+			Errors: []int{http.StatusUnauthorized, http.StatusConflict}})
+		r.Post("/logout", h.logout, apidoc.Op{ID: "logout", Summary: "Keluar (mengakhiri sesi ini)", Access: public,
+			Security: []string{"refreshCookie", "bearerAuth", ""}})
+		r.Post("/password/forgot", h.forgotPassword, apidoc.Op{ID: "forgotPassword", Summary: "Minta tautan reset kata sandi lewat email", Access: public,
+			Req: authdto.ForgotPasswordRequest{}, Resp: authdto.MessageResponse{}, Status: http.StatusAccepted, Errors: []int{http.StatusTooManyRequests}})
+		r.Post("/password/reset", h.resetPassword, apidoc.Op{ID: "resetPassword", Summary: "Atur kata sandi baru memakai token dari email", Access: public,
+			Req: authdto.ResetPasswordRequest{}, Resp: authdto.MessageResponse{}, Errors: []int{http.StatusTooManyRequests}})
 	}
 }
 

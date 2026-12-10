@@ -5,10 +5,8 @@ import (
 	"context"
 	"net/http"
 
-	"github.com/go-chi/chi/v5"
-
+	"github.com/example/siakad-backend/internal/apidoc"
 	"github.com/example/siakad-backend/internal/httpx"
-	"github.com/example/siakad-backend/internal/middleware"
 	lecturerdto "github.com/example/siakad-backend/pkg/dto/lecturer"
 	"github.com/example/siakad-backend/pkg/pagination"
 	"github.com/example/siakad-backend/pkg/permission"
@@ -28,17 +26,18 @@ type handler struct {
 	sortColumns map[string]string
 }
 
-// Routes mounts /lecturers. The list also feeds the "dosen wali" dropdown on student pages.
-func Routes(svc Service, sortColumns map[string]string) func(chi.Router) {
+func Routes(svc Service, sortColumns map[string]string) func(*apidoc.Router) {
 	h := &handler{svc: svc, sortColumns: sortColumns}
-	list := middleware.RequireAnyPermission(permission.LecturerRead, permission.StudentRead)
-	read := middleware.RequirePermission(permission.LecturerRead)
-	write := middleware.RequirePermission(permission.LecturerRead, permission.LecturerWrite)
-	return func(r chi.Router) {
-		r.With(list).Get("/", h.list)
-		r.With(write).Post("/", h.create)
-		r.With(read).Get("/{id}", h.get)
-		r.With(write).Patch("/{id}", h.update)
+	read := apidoc.Perm(permission.LecturerRead)
+	write := apidoc.Perm(permission.LecturerRead, permission.LecturerWrite)
+	return func(r *apidoc.Router) {
+		r.Get("/", h.list, apidoc.Op{ID: "listLecturers", Summary: "Daftar dosen", Access: apidoc.AnyPerm(permission.LecturerRead, permission.StudentRead),
+			Query: lecturerdto.ListQuery{}, Resp: pagination.Page[lecturerdto.Lecturer]{}, Sort: apidoc.Sort("fullName,asc", sortColumns)})
+		r.Post("/", h.create, apidoc.Op{ID: "createLecturer", Summary: "Tambah dosen", Access: write,
+			Req: lecturerdto.CreateLecturerRequest{}, Resp: lecturerdto.Lecturer{}, Status: http.StatusCreated, Errors: []int{http.StatusConflict}})
+		r.Get("/{id}", h.get, apidoc.Op{ID: "getLecturer", Summary: "Detail dosen", Access: read, Resp: lecturerdto.Lecturer{}})
+		r.Patch("/{id}", h.update, apidoc.Op{ID: "updateLecturer", Summary: "Ubah dosen", Access: write,
+			Req: lecturerdto.UpdateLecturerRequest{}, Resp: lecturerdto.Lecturer{}, Errors: []int{http.StatusConflict}})
 	}
 }
 

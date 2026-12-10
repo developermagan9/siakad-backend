@@ -105,3 +105,10 @@ func EscapeLike(s string) string {
 	r := strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`)
 	return r.Replace(s)
 }
+
+type Query struct {
+	Page int    `query:"page" minimum:"0" default:"0"`
+	Size int    `query:"size" minimum:"1" maximum:"100" default:"20"`
+	Sort string `query:"sort"`
+	Q    string `query:"q" maxLength:"100" description:"Kata kunci pencarian"`
+}

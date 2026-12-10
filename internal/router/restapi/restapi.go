@@ -29,11 +29,11 @@ func restAPIRoutes(deps *application.Dependencies) chi.Router {
 	router.Get("/actuator/info", func(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteJSON(w, http.StatusOK, deps.AppInfo)
 	})
-	router.Get("/v3/api-docs", docs.ServeOpenAPI)
-	router.Get("/swagger-ui.html", docs.ServeSwaggerUI)
-
 	prefix := fmt.Sprintf("/%s/%s", deps.Cfg.Http.EndpointPrefix, deps.Cfg.Http.EndpointVersion)
-	router.Mount(prefix, buildVersionOne(deps))
+	v1, doc := buildVersionOne(deps, prefix)
+	router.Method(http.MethodGet, "/v3/api-docs", doc)
+	router.Get("/swagger-ui.html", docs.ServeSwaggerUI)
+	router.Mount(prefix, v1)
 
 	router.NotFound(httpx.NotFound)
 	router.MethodNotAllowed(httpx.MethodNotAllowed)
