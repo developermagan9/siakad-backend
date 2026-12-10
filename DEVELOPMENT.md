@@ -192,6 +192,36 @@ mana pun yang dipanggil dengan context itu ikut transaksi yang sama.
 4. Daftarkan service di `internal/application/service.go` dan rute di `internal/router/restapi/v1.go`.
 5. Tambahkan path ke `docs/openapi.json`, lalu `pnpm gen:api` di frontend.
 
+## Deploy ke VPS (CI/CD)
+
+Push ke `main` → GitHub Actions (`.github/workflows/ci.yml`): test → build image Docker → kirim ke
+VPS lewat SSH → ganti container backend → cek `/actuator/health`. Bila tidak sehat, otomatis
+**rollback** ke versi sebelumnya. Pull request hanya menjalankan test.
+
+| | |
+|---|---|
+| URL API | `https://siakad-api.43-156-248-133.sslip.io` (Caddy di host, HTTPS otomatis) |
+| Server | `/opt/siakad`: `compose.yaml` (MySQL 8.4 + backend), `config.yaml`, `.env` (rahasia, hanya di server), `bin/deploy.sh`, `state/` (tag aktif + `deploy.log`) |
+| Sumber file server | `deploy/vps/` di repo ini (tanpa rahasia). Ubah di sini, lalu salin manual ke server |
+| User CI | `siakad-deploy` (grup docker, tanpa kata sandi). Kunci SSH-nya dibatasi *forced command* `bin/ci-entry.sh`: hanya `load`, `migrate`, `backend`, `rollback`, `status` |
+| Secret GitHub | `VPS_HOST`, `VPS_SSH_KEY` (kunci privat CI), `VPS_KNOWN_HOSTS` (host key server) — di repo backend dan migrations |
+| Mail / Redis | Mati: aktivasi akun memakai kata sandi sementara; rate limit di memori (satu instance) |
+
+Urutan rilis bila ada perubahan skema: merge **siakad-migrations** dulu (workflow-nya menjalankan
+`deploy.sh migrate`), baru backend. Migrasi harus kompatibel dengan backend versi lama (expand → contract).
+
+Perintah di server (sebagai admin):
+
+```bash
+sudo -u siakad-deploy /opt/siakad/bin/deploy.sh status      # tag aktif + health
+sudo -u siakad-deploy /opt/siakad/bin/deploy.sh rollback    # kembali ke versi sebelumnya
+sudo tail -50 /opt/siakad/state/deploy.log
+sudo docker logs --tail 100 siakad-backend
+```
+
+Super Admin pertama dibuat sekali dengan `siakad-admin create-superadmin` di dalam image backend
+(kata sandi acak, wajib diganti saat login pertama). Cadangan database belum dijadwalkan.
+
 ## Perintah
 
 ```bash
