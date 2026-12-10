@@ -1,0 +1,19 @@
+# Blok situs SIAKAD API di /etc/caddy/Caddyfile VPS (Caddy di host, HTTPS otomatis via sslip.io).
+siakad-api.43-156-248-133.sslip.io {
+	encode gzip
+	# Request lewat Vercel membawa secret (lihat siakad-vercel.caddy) → IP pengunjung dari X-Real-IP
+	# Vercel dipercaya. Request langsung tetap memakai IP koneksi; header palsu dibuang.
+	import /etc/caddy/siakad-vercel.caddy
+	handle @siakadViaVercel {
+		reverse_proxy 127.0.0.1:8180 {
+			header_up X-Forwarded-For {http.request.header.X-Real-IP}
+			header_up -X-Siakad-Proxy-Secret
+		}
+	}
+	handle {
+		reverse_proxy 127.0.0.1:8180 {
+			header_up -X-Siakad-Proxy-Secret
+			header_up -X-Real-IP
+		}
+	}
+}

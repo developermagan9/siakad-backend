@@ -206,6 +206,7 @@ VPS lewat SSH → ganti container backend → cek `/actuator/health`. Bila tidak
 | User CI | `siakad-deploy` (grup docker, tanpa kata sandi). Kunci SSH-nya dibatasi *forced command* `bin/ci-entry.sh`: hanya `load`, `migrate`, `backend`, `rollback`, `status` |
 | Secret GitHub | `VPS_HOST`, `VPS_SSH_KEY` (kunci privat CI), `VPS_KNOWN_HOSTS` (host key server) — di repo backend dan migrations |
 | Mail / Redis | Mati: aktivasi akun memakai kata sandi sementara; rate limit di memori (satu instance) |
+| Frontend (Vercel) | Vercel mem-proxy `/api/*` ke API ini dengan header `x-siakad-proxy-secret`. Hanya request dengan secret itu yang `X-Real-IP`-nya dipercaya Caddy (`deploy/vps/caddy/`), sehingga rate limit & audit memakai IP asli pengunjung |
 
 Urutan rilis bila ada perubahan skema: merge **siakad-migrations** dulu (workflow-nya menjalankan
 `deploy.sh migrate`), baru backend. Migrasi harus kompatibel dengan backend versi lama (expand → contract).
