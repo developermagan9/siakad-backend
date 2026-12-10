@@ -1,25 +1,29 @@
 # siakad-backend
 
-Backend API SIAKAD Universitas Sanata Dharma: Go, go-chi, sqlx, MySQL 8.4.
+Backend API untuk **SIAKAD (Sistem Informasi Akademik) Universitas Sanata Dharma**.
 
-Fitur: autentikasi (login, refresh token berotasi, sesi aktif, penguncian akun, ganti/lupa/reset
-kata sandi), RBAC per endpoint, manajemen pengguna dan peran.
+Project ini terdiri dari tiga repositori: **siakad-backend** (API), **siakad-frontend** (aplikasi
+web), dan **siakad-migrations** (skema database).
 
-## Menjalankan lokal
+## Cakupan
 
-```bash
-docker compose -f docker/compose.yaml up -d mysql redis mailpit
-(cd ../siakad-migrations && ./dev/local-setup.sh)   # skema + akun superadmin / Siakad2026
-SIAKAD_PROFILE=local go run ./cmd/restapi           # http://localhost:8080
-```
+- **Autentikasi**: masuk dengan username, NIM/NIP, atau email; refresh token berotasi dengan deteksi
+  pencurian token; sesi aktif per perangkat; penguncian akun setelah gagal berulang; ganti, lupa,
+  dan reset kata sandi lewat email.
+- **Otorisasi (RBAC)**: peran adalah kumpulan izin yang diperiksa di setiap endpoint, dengan aturan
+  anti-eskalasi hak akses dan peran Super Admin bawaan.
+- **Manajemen pengguna & peran**, dengan audit log yang tidak dapat diubah.
 
-Swagger UI: http://localhost:8080/swagger-ui.html · Email (Mailpit): http://127.0.0.1:8035
+Modul akademik (kurikulum, kelas & jadwal, KRS, presensi, nilai) menyusul.
 
-## Perintah
+## Teknologi
 
-```bash
-go test ./...           # unit test, cek batas modul, OpenAPI vs rute
-make test-integration   # tes integrasi ke MySQL (database siakad_test)
-```
+Go · go-chi · sqlx · MySQL 8.4 · Redis · JWT · Argon2id · OpenAPI 3
 
-Detail arsitektur, konfigurasi, dan pola modul baru: [DEVELOPMENT.md](DEVELOPMENT.md).
+## Arsitektur
+
+Modular monolith dengan lapisan router → service → storage per modul; batas antarmodul diperiksa
+otomatis oleh test. Spesifikasi OpenAPI menjadi kontrak sekaligus sumber tipe TypeScript untuk
+frontend.
+
+Panduan pengembangan: [DEVELOPMENT.md](DEVELOPMENT.md).
