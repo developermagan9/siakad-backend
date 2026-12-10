@@ -1,0 +1,62 @@
+# Infrastruktur lokal SIAKAD (MySQL, Redis, MinIO, Mailpit).
+# Jalankan dari root repo:  docker compose --env-file .env -f docker/compose.yaml up -d
+# (tanpa .env, nilai default di bawah dipakai)
+name: siakad
+
+services:
+  mysql:
+    image: mysql:8.4
+    container_name: siakad-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root_dev}
+      TZ: UTC
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_0900_ai_ci
+      - --default-time-zone=+00:00
+      - --binlog-format=ROW
+      - --log-bin-trust-function-creators=1
+      - --max-connections=500
+    ports:
+      - "127.0.0.1:${MYSQL_PORT:-3316}:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ./mysql/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-p${MYSQL_ROOT_PASSWORD:-root_dev}"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  redis:
+    image: redis:7.4-alpine
+    container_name: siakad-redis
+    ports:
+      - "127.0.0.1:${REDIS_PORT:-6389}:6379"
+    volumes:
+      - redis-data:/data
+
+  minio:
+    image: minio/minio:latest
+    container_name: siakad-minio
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: siakad
+      MINIO_ROOT_PASSWORD: siakad_dev_secret
+    ports:
+      - "127.0.0.1:${MINIO_API_PORT:-9020}:9000"
+      - "127.0.0.1:${MINIO_CONSOLE_PORT:-9021}:9001"
+    volumes:
+      - minio-data:/data
+
+  mailpit:
+    image: axllent/mailpit:latest
+    container_name: siakad-mailpit
+    ports:
+      - "127.0.0.1:${MAILPIT_SMTP_PORT:-1035}:1025"
+      - "127.0.0.1:${MAILPIT_UI_PORT:-8035}:8025"
+
+volumes:
+  mysql-data:
+  redis-data:
+  minio-data:

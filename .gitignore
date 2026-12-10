@@ -1,0 +1,9 @@
+bin/
+out/
+.idea/
+.vscode/
+.DS_Store
+.env
+*.log
+*.exe
+coverage.out

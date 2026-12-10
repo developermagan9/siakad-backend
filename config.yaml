@@ -1,0 +1,73 @@
+general:
+  buildMode: local
+  enablePprof: false
+  timezone: "Asia/Jakarta"
+
+log:
+  level: DEBUG
+  format: console
+
+http:
+  address: 0.0.0.0
+  port: 8080
+  shutdownTimeout: 10s
+  readTimeout: 15s
+  writeTimeout: 30s
+  endpointPrefix: api
+  endpointVersion: v1
+  # Hanya proxy di daftar ini yang header X-Forwarded-For-nya dipercaya (mis. Vite dev server).
+  trustedProxies: ["127.0.0.1/32", "::1/128"]
+
+cors:
+  allowedOrigins: ["http://localhost:5173", "http://127.0.0.1:5173"]
+  allowedMethods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"]
+  allowedHeaders: ["Accept", "Authorization", "Content-Type", "Idempotency-Key", "X-Request-Id"]
+  exposedHeaders: ["ETag", "Location", "X-Request-Id"]
+  allowCredentials: true
+  maxAge: 600
+
+jwtAuth:
+  jwtSecret: "dev-change-me-in-production"
+  jwtAlgorithm: "HS256"
+  jwtExpiredInSec: 900          # access token 15 menit
+  jwtRefreshExpiredInSec: 604800 # refresh token 7 hari (diperpanjang setiap refresh)
+
+auth:
+  maxFailedLogins: 5        # gagal berturut-turut sebelum akun dikunci sementara
+  lockoutDuration: 15m
+  sessionMaxAge: 720h       # batas umur satu sesi login (30 hari), walau terus di-refresh
+  refreshReuseGrace: 10s    # toleransi dua tab me-refresh bersamaan
+  passwordResetTtl: 30m
+  frontendBaseUrl: http://localhost:5173
+
+# Akun aplikasi: DML saja. Skema dikelola siakad-migrations.
+dbMySQL:
+  host: localhost
+  port: "3316"
+  user: siakad_app
+  pass: siakad_app_dev
+  dbName: siakad
+  timeout: 30s
+  maxOpenConns: 10
+  maxIdleConns: 5
+  connMaxLifetime: 5m
+  connMaxIdleTime: 1m
+
+# Bila aktif, rate limit login disimpan di Redis (wajib bila backend lebih dari satu instance).
+redis:
+  enabled: false
+  host: localhost
+  port: 6389
+  password: ""
+  db: 0
+
+# Email reset kata sandi. Lokal: Mailpit dari docker/compose.yaml (UI http://127.0.0.1:8035).
+mail:
+  enabled: false
+  host: localhost
+  port: 1035
+  username: ""
+  password: ""
+  from: "SIAKAD Universitas Sanata Dharma <no-reply@siakad.local>"
+  startTls: false
+  timeout: 10s

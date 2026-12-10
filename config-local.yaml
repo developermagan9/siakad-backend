@@ -1,0 +1,13 @@
+# Profil lokal (SIAKAD_PROFILE=local): memakai Redis dan Mailpit dari docker/compose.yaml.
+general:
+  buildMode: local
+
+log:
+  level: DEBUG
+  format: console
+
+redis:
+  enabled: true
+
+mail:
+  enabled: true
