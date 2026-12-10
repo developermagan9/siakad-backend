@@ -234,11 +234,11 @@ func (svc *Service) SetStatus(ctx context.Context, actor *principal.Principal, i
 		if err != nil {
 			return err
 		}
-		if before.Status == req.Status {
+		if before.Status == string(req.Status) {
 			return nil
 		}
 		var revoked int64
-		if req.Status == authdto.StatusDisabled {
+		if string(req.Status) == authdto.StatusDisabled {
 			if hasRole(roles, permission.SuperAdminRole) {
 				if err := svc.ensureAnotherSuperAdmin(ctx, id); err != nil {
 					return err
@@ -248,7 +248,7 @@ func (svc *Service) SetStatus(ctx context.Context, actor *principal.Principal, i
 				return err
 			}
 		}
-		if err := svc.storage.SetStatus(ctx, id, req.Status, &actor.UserID); err != nil {
+		if err := svc.storage.SetStatus(ctx, id, string(req.Status), &actor.UserID); err != nil {
 			return err
 		}
 		return svc.record(ctx, actor, "USER_STATUS_CHANGED", id,
@@ -508,7 +508,7 @@ func summary(r userdto.Row, roles []principal.Role, now time.Time) userdto.Summa
 		Username:           r.Username,
 		FullName:           r.FullName,
 		Email:              r.Email,
-		Status:             r.Status,
+		Status:             userdto.UserStatus(r.Status),
 		Locked:             locked,
 		LockedUntil:        lockedUntil,
 		MustChangePassword: r.MustChangePassword,

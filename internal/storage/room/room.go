@@ -60,7 +60,7 @@ func (r roomRow) toDTO() roomdto.Room {
 	}
 	return roomdto.Room{
 		ID: r.ID, Code: r.Code, Name: r.Name, Building: r.Building, Floor: floor,
-		Capacity: r.Capacity, Type: r.Type, Status: r.Status, Notes: storage.NullStringPtr(r.Notes),
+		Capacity: r.Capacity, Type: roomdto.RoomType(r.Type), Status: roomdto.RoomStatus(r.Status), Notes: storage.NullStringPtr(r.Notes),
 		CreatedAt: r.CreatedAt.UTC(), UpdatedAt: r.UpdatedAt.UTC(), Version: r.Version,
 	}
 }

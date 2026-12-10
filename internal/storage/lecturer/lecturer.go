@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/example/siakad-backend/internal/storage"
+	facultydto "github.com/example/siakad-backend/pkg/dto/faculty"
 	lecturerdto "github.com/example/siakad-backend/pkg/dto/lecturer"
 	"github.com/example/siakad-backend/pkg/mysqldb"
 	"github.com/example/siakad-backend/pkg/pagination"
@@ -52,11 +53,11 @@ type lecturerRow struct {
 func (r lecturerRow) toDTO() lecturerdto.Lecturer {
 	var sp *lecturerdto.StudyProgramRef
 	if r.SPID.Valid {
-		sp = &lecturerdto.StudyProgramRef{ID: r.SPID.String, Code: r.SPCode.String, Name: r.SPName.String, Level: r.SPLevel.String}
+		sp = &lecturerdto.StudyProgramRef{ID: r.SPID.String, Code: r.SPCode.String, Name: r.SPName.String, Level: facultydto.StudyProgramLevel(r.SPLevel.String)}
 	}
 	return lecturerdto.Lecturer{
 		ID: r.ID, NIDN: storage.NullStringPtr(r.NIDN), FullName: r.FullName,
-		Email: storage.NullStringPtr(r.Email), StudyProgram: sp, Status: r.Status,
+		Email: storage.NullStringPtr(r.Email), StudyProgram: sp, Status: lecturerdto.LecturerStatus(r.Status),
 		AdviseeCount: r.AdviseeCount, CreatedAt: r.CreatedAt.UTC(), UpdatedAt: r.UpdatedAt.UTC(),
 		Version: r.Version,
 	}

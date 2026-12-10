@@ -149,7 +149,7 @@ const programSelect = `
 func (r programRow) toDTO() facultydto.StudyProgram {
 	return facultydto.StudyProgram{
 		ID: r.ID, FacultyID: r.FacultyID, FacultyCode: r.FacultyCode, FacultyName: r.FacultyName,
-		Code: r.Code, Name: r.Name, Level: r.Level, StudentCount: r.StudentCount,
+		Code: r.Code, Name: r.Name, Level: facultydto.StudyProgramLevel(r.Level), StudentCount: r.StudentCount,
 		LecturerCount: r.LecturerCount, CreatedAt: r.CreatedAt.UTC(), UpdatedAt: r.UpdatedAt.UTC(),
 		Version: r.Version,
 	}

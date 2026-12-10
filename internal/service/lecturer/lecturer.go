@@ -36,7 +36,7 @@ func (svc *Service) List(ctx context.Context, params pagination.Params, studyPro
 	if studyProgramID != "" && !ids.Valid(studyProgramID) {
 		return pagination.Page[lecturerdto.Lecturer]{}, apperror.FieldInvalid("studyProgramId", "ID program studi tidak valid.")
 	}
-	switch status {
+	switch lecturerdto.LecturerStatus(status) {
 	case "", lecturerdto.StatusActive, lecturerdto.StatusInactive:
 	default:
 		return pagination.Page[lecturerdto.Lecturer]{}, apperror.FieldInvalid("status", "Status harus ACTIVE atau INACTIVE.")

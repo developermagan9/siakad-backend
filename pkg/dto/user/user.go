@@ -7,6 +7,10 @@ import (
 	"github.com/example/siakad-backend/pkg/principal"
 )
 
+type UserStatus string
+
+func (UserStatus) Enum() []any { return []any{"ACTIVE", "DISABLED"} }
+
 // ---- Requests --------------------------------------------------------------------------------
 
 // CreateUserRequest models POST /api/v1/users. The password is temporary: the user must change it
@@ -34,7 +38,7 @@ type SetRolesRequest struct {
 
 // SetStatusRequest models PUT /api/v1/users/{id}/status.
 type SetStatusRequest struct {
-	Status string `json:"status" validate:"required,oneof=ACTIVE DISABLED"`
+	Status UserStatus `json:"status" validate:"required,oneof=ACTIVE DISABLED"`
 }
 
 // AdminResetPasswordRequest models POST /api/v1/users/{id}/reset-password.
@@ -50,7 +54,7 @@ type Summary struct {
 	Username           string           `json:"username"`
 	FullName           string           `json:"fullName"`
 	Email              *string          `json:"email"`
-	Status             string           `json:"status"`
+	Status             UserStatus       `json:"status"`
 	Locked             bool             `json:"locked"`
 	LockedUntil        *time.Time       `json:"lockedUntil"`
 	MustChangePassword bool             `json:"mustChangePassword"`
@@ -59,12 +63,22 @@ type Summary struct {
 	CreatedAt          time.Time        `json:"createdAt"`
 }
 
+func (Summary) SchemaName() string { return "UserSummary" }
+
 // Detail is GET /api/v1/users/{id}.
 type Detail struct {
 	Summary
 	PasswordChangedAt *time.Time `json:"passwordChangedAt"`
 	UpdatedAt         time.Time  `json:"updatedAt"`
 	Version           int64      `json:"version"`
+}
+
+func (Detail) SchemaName() string { return "UserDetail" }
+
+type ListQuery struct {
+	pagination.Query
+	Status string `query:"status" enum:"ACTIVE,DISABLED,LOCKED"`
+	RoleID string `query:"roleId" format:"uuid"`
 }
 
 // ---- Storage records -------------------------------------------------------------------------

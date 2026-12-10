@@ -8,7 +8,9 @@ import (
 	"time"
 
 	"github.com/example/siakad-backend/internal/storage"
+	facultydto "github.com/example/siakad-backend/pkg/dto/faculty"
 	studentdto "github.com/example/siakad-backend/pkg/dto/student"
+	userdto "github.com/example/siakad-backend/pkg/dto/user"
 	"github.com/example/siakad-backend/pkg/mysqldb"
 	"github.com/example/siakad-backend/pkg/pagination"
 )
@@ -104,8 +106,8 @@ func (s *Storage) List(ctx context.Context, f ListFilter) ([]studentdto.Summary,
 	for _, r := range rows {
 		out = append(out, studentdto.Summary{
 			ID: r.ID, NIM: r.NIM, FullName: r.FullName,
-			StudyProgram: studentdto.StudyProgramRef{ID: r.SPID, Code: r.SPCode, Name: r.SPName, Level: r.SPLevel},
-			EntryYear:    r.EntryYear, Status: r.Status, AdvisorName: storage.NullStringPtr(r.AdvisorName),
+			StudyProgram: studentdto.StudyProgramRef{ID: r.SPID, Code: r.SPCode, Name: r.SPName, Level: facultydto.StudyProgramLevel(r.SPLevel)},
+			EntryYear:    r.EntryYear, Status: studentdto.StudentStatus(r.Status), AdvisorName: storage.NullStringPtr(r.AdvisorName),
 		})
 	}
 	return out, total, nil
@@ -194,14 +196,14 @@ func (s *Storage) getDetail(ctx context.Context, where string, arg string, now t
 	}
 	return &studentdto.Detail{
 		ID: r.ID, UserID: r.UserID, NIM: r.NIM, FullName: r.FullName, Email: storage.NullStringPtr(r.Email),
-		StudyProgram: studentdto.StudyProgramRef{ID: r.SPID, Code: r.SPCode, Name: r.SPName, Level: r.SPLevel},
+		StudyProgram: studentdto.StudyProgramRef{ID: r.SPID, Code: r.SPCode, Name: r.SPName, Level: facultydto.StudyProgramLevel(r.SPLevel)},
 		Faculty:      studentdto.FacultyRef{ID: r.FacultyID, Code: r.FacultyCode, Name: r.FacultyName},
-		EntryYear:    r.EntryYear, Status: r.Status, Gender: storage.NullStringPtr(r.Gender),
+		EntryYear:    r.EntryYear, Status: studentdto.StudentStatus(r.Status), Gender: genderPtr(r.Gender),
 		BirthPlace: storage.NullStringPtr(r.BirthPlace), BirthDate: birthDate,
 		Phone: storage.NullStringPtr(r.Phone), Address: storage.NullStringPtr(r.Address),
 		Advisor: advisor,
 		Account: &studentdto.Account{
-			Status:             r.AccountStatus,
+			Status:             userdto.UserStatus(r.AccountStatus),
 			Locked:             r.LockedUntil.Valid && now.Before(r.LockedUntil.Time),
 			MustChangePassword: r.MustChange,
 			LastLoginAt:        storage.NullTimePtr(r.LastLoginAt),
@@ -300,4 +302,12 @@ func (s *Storage) exists(ctx context.Context, query string, arg string) (bool, e
 	var n int
 	err := s.Conn(ctx).GetContext(queryCtx, &n, query, arg)
 	return n > 0, err
+}
+
+func genderPtr(v sql.NullString) *studentdto.Gender {
+	if !v.Valid {
+		return nil
+	}
+	g := studentdto.Gender(v.String)
+	return &g
 }

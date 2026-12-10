@@ -24,6 +24,8 @@ type StatusResponse struct {
 	AppDesc    string `json:"appDesc"`
 }
 
+func (StatusResponse) SchemaName() string { return "ServiceStatus" }
+
 // HealthResponse aligns with Spring Actuator health format for existing probes and monitoring.
 type HealthResponse struct {
 	Status     string            `json:"status"`

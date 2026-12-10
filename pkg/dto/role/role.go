@@ -46,6 +46,8 @@ type Role struct {
 	Version     int64     `json:"version"`
 }
 
+func (Role) SchemaName() string { return "RoleDetail" }
+
 // ---- Storage records -------------------------------------------------------------------------
 
 // NewRecord is a role row to insert.

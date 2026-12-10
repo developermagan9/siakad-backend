@@ -35,12 +35,12 @@ func SortColumns() map[string]string { return roomstorage.SortColumns }
 // List returns one page of rooms. Filter query string divalidasi di sini (bukan oleh tag validate,
 // karena tidak lewat httpx.Bind) dan menghasilkan error per field yang sama formatnya.
 func (svc *Service) List(ctx context.Context, params pagination.Params, roomType, status string, minCapacity int) (pagination.Page[roomdto.Room], error) {
-	switch roomType {
+	switch roomdto.RoomType(roomType) {
 	case "", roomdto.TypeKelas, roomdto.TypeLab, roomdto.TypeAula, roomdto.TypeSeminar:
 	default:
 		return pagination.Page[roomdto.Room]{}, apperror.FieldInvalid("type", "Tipe harus KELAS, LAB, AULA, atau SEMINAR.")
 	}
-	switch status {
+	switch roomdto.RoomStatus(status) {
 	case "", roomdto.StatusActive, roomdto.StatusInactive:
 	default:
 		return pagination.Page[roomdto.Room]{}, apperror.FieldInvalid("status", "Status harus ACTIVE atau INACTIVE.")
