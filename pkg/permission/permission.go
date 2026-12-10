@@ -22,6 +22,9 @@ const (
 	StudentWrite  = "student:write"
 	// StudentReadOwn is self-service: it only opens the holder's own student record.
 	StudentReadOwn = "student:read_own"
+
+	RoomRead  = "room:read" // ruang kuliah (siakad-migrations V10)
+	RoomWrite = "room:write"
 )
 
 // All returns every permission code known to this backend version.
@@ -30,5 +33,6 @@ func All() []string {
 		UserRead, UserWrite, RoleRead, RoleWrite,
 		FacultyRead, FacultyWrite, LecturerRead, LecturerWrite,
 		StudentRead, StudentWrite, StudentReadOwn,
+		RoomRead, RoomWrite,
 	}
 }
