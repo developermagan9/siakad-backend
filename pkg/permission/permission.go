@@ -9,6 +9,8 @@ const (
 	// MahasiswaRole is the built-in student role assigned when a student record is created.
 	MahasiswaRole = "MAHASISWA"
 
+	DosenRole = "DOSEN"
+
 	UserRead  = "user:read"
 	UserWrite = "user:write"
 	RoleRead  = "role:read"

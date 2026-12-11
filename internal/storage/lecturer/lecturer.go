@@ -39,6 +39,7 @@ type lecturerRow struct {
 	NIDN         sql.NullString `db:"nidn"`
 	FullName     string         `db:"full_name"`
 	Email        sql.NullString `db:"email"`
+	UserID       sql.NullString `db:"user_id"`
 	SPID         sql.NullString `db:"sp_id"`
 	SPCode       sql.NullString `db:"sp_code"`
 	SPName       sql.NullString `db:"sp_name"`
@@ -57,14 +58,14 @@ func (r lecturerRow) toDTO() lecturerdto.Lecturer {
 	}
 	return lecturerdto.Lecturer{
 		ID: r.ID, NIDN: storage.NullStringPtr(r.NIDN), FullName: r.FullName,
-		Email: storage.NullStringPtr(r.Email), StudyProgram: sp, Status: lecturerdto.LecturerStatus(r.Status),
+		Email: storage.NullStringPtr(r.Email), UserID: storage.NullStringPtr(r.UserID), StudyProgram: sp, Status: lecturerdto.LecturerStatus(r.Status),
 		AdviseeCount: r.AdviseeCount, CreatedAt: r.CreatedAt.UTC(), UpdatedAt: r.UpdatedAt.UTC(),
 		Version: r.Version,
 	}
 }
 
 const lecturerSelect = `
-	SELECT BIN_TO_UUID(l.id) AS id, l.nidn, l.full_name, l.email,
+	SELECT BIN_TO_UUID(l.id) AS id, l.nidn, l.full_name, l.email, BIN_TO_UUID(l.user_id) AS user_id,
 	       BIN_TO_UUID(sp.id) AS sp_id, sp.code AS sp_code, sp.name AS sp_name, sp.level AS sp_level,
 	       l.status, (SELECT COUNT(*) FROM student st WHERE st.advisor_id = l.id) AS advisee_count,
 	       l.created_at, l.updated_at, l.version
@@ -182,5 +183,15 @@ func mapDuplicate(err error) error {
 	if key, ok := mysqldb.DuplicateKey(err); ok && key == "uk_lecturer_nidn" {
 		return ErrNIDNTaken
 	}
+	return err
+}
+
+func (s *Storage) SetUserID(ctx context.Context, id, userID string, actorID *string) error {
+	queryCtx, cancel := s.QueryContext(ctx)
+	defer cancel()
+
+	_, err := s.Conn(ctx).ExecContext(queryCtx, `
+		UPDATE lecturer SET user_id = UUID_TO_BIN(?), updated_by = UUID_TO_BIN(?), version = version + 1
+		 WHERE id = UUID_TO_BIN(?)`, userID, actorID, id)
 	return err
 }

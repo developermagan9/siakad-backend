@@ -3,6 +3,8 @@ package lecturer
 import (
 	"time"
 
+	studentdto "github.com/example/siakad-backend/pkg/dto/student"
+
 	facultydto "github.com/example/siakad-backend/pkg/dto/faculty"
 	"github.com/example/siakad-backend/pkg/pagination"
 )
@@ -45,6 +47,7 @@ type Lecturer struct {
 	NIDN         *string          `json:"nidn"`
 	FullName     string           `json:"fullName"`
 	Email        *string          `json:"email"`
+	UserID       *string          `json:"userId"`
 	StudyProgram *StudyProgramRef `json:"studyProgram"`
 	Status       LecturerStatus   `json:"status"`
 	AdviseeCount int              `json:"adviseeCount"`
@@ -70,3 +73,14 @@ type ListQuery struct {
 	StudyProgramID string         `query:"studyProgramId" format:"uuid"`
 	Status         LecturerStatus `query:"status"`
 }
+
+type CreateAccountRequest struct {
+	Username string `json:"username" validate:"required,username"`
+}
+
+type AccountResponse struct {
+	Lecturer   Lecturer              `json:"lecturer"`
+	Activation studentdto.Activation `json:"activation"`
+}
+
+func (AccountResponse) SchemaName() string { return "LecturerAccountResponse" }

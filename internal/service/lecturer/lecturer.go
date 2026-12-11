@@ -6,6 +6,9 @@ import (
 	"errors"
 	"strings"
 
+	studentdto "github.com/example/siakad-backend/pkg/dto/student"
+	userdto "github.com/example/siakad-backend/pkg/dto/user"
+
 	lecturerstorage "github.com/example/siakad-backend/internal/storage/lecturer"
 	"github.com/example/siakad-backend/pkg/apperror"
 	auditdto "github.com/example/siakad-backend/pkg/dto/audit"
@@ -13,6 +16,7 @@ import (
 	"github.com/example/siakad-backend/pkg/ids"
 	"github.com/example/siakad-backend/pkg/mysqldb"
 	"github.com/example/siakad-backend/pkg/pagination"
+	"github.com/example/siakad-backend/pkg/permission"
 	"github.com/example/siakad-backend/pkg/principal"
 )
 
@@ -20,12 +24,14 @@ const Module = "Lecturer"
 
 // Service manages lecturers.
 type Service struct {
-	storage storage
-	audit   auditRecorder
+	storage   storage
+	accounts  accountManager
+	activator activator
+	audit     auditRecorder
 }
 
-func NewService(storageDB *mysqldb.Storage, audit auditRecorder) *Service {
-	return &Service{storage: lecturerstorage.NewStorage(storageDB), audit: audit}
+func NewService(storageDB *mysqldb.Storage, accounts accountManager, act activator, audit auditRecorder) *Service {
+	return &Service{storage: lecturerstorage.NewStorage(storageDB), accounts: accounts, activator: act, audit: audit}
 }
 
 // SortColumns are the sortable fields of GET /lecturers.
@@ -105,6 +111,11 @@ func (svc *Service) Update(ctx context.Context, actor *principal.Principal, id s
 		if err := svc.storage.Update(ctx, rec); err != nil {
 			return mapErr(err)
 		}
+		if before.UserID != nil {
+			if err := svc.accounts.UpdateLinkedAccount(ctx, actor, *before.UserID, rec.FullName, rec.Email); err != nil {
+				return err
+			}
+		}
 		return svc.record(ctx, actor, "LECTURER_UPDATED", id, before, snapshot(rec))
 	})
 	if err != nil {
@@ -162,4 +173,63 @@ func trimPtr(s *string) *string {
 		return nil
 	}
 	return &t
+}
+
+func (svc *Service) CreateAccount(ctx context.Context, actor *principal.Principal, id string, req lecturerdto.CreateAccountRequest) (*lecturerdto.AccountResponse, error) {
+	var activation studentdto.Activation
+	var sendEmail func()
+	err := svc.storage.WithTx(ctx, func(ctx context.Context) error {
+		if !ids.Valid(id) {
+			return notFound()
+		}
+		l, err := svc.storage.Get(ctx, id, true)
+		if errors.Is(err, lecturerstorage.ErrNotFound) {
+			return notFound()
+		}
+		if err != nil {
+			return err
+		}
+		if l.UserID != nil {
+			return apperror.Conflict("LECTURER_ACCOUNT_EXISTS", "Dosen ini sudah memiliki akun login.")
+		}
+		userID, err := svc.accounts.CreateLinkedAccount(ctx, actor, userdto.LinkedAccount{
+			Username: strings.TrimSpace(req.Username), FullName: l.FullName, Email: l.Email, RoleCode: permission.DosenRole,
+		})
+		if err != nil {
+			return err
+		}
+		if err := svc.storage.SetUserID(ctx, id, userID, &actor.UserID); err != nil {
+			return err
+		}
+		if activation, sendEmail, err = svc.startActivation(ctx, actor, userID, l.Email); err != nil {
+			return err
+		}
+		return svc.record(ctx, actor, "LECTURER_ACCOUNT_CREATED", id, nil, map[string]any{"userId": userID, "method": activation.Method})
+	})
+	if err != nil {
+		return nil, err
+	}
+	if sendEmail != nil {
+		sendEmail()
+	}
+	l, err := svc.Get(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+	return &lecturerdto.AccountResponse{Lecturer: *l, Activation: activation}, nil
+}
+
+func (svc *Service) startActivation(ctx context.Context, actor *principal.Principal, userID string, email *string) (studentdto.Activation, func(), error) {
+	if email != nil && svc.activator.ActivationEmailAvailable() {
+		send, err := svc.activator.PrepareActivation(ctx, userID, &actor.UserID)
+		if err != nil {
+			return studentdto.Activation{}, nil, err
+		}
+		return studentdto.Activation{Method: studentdto.ActivationEmail, Email: email}, send, nil
+	}
+	temp, err := svc.activator.IssueTemporaryPassword(ctx, userID, &actor.UserID)
+	if err != nil {
+		return studentdto.Activation{}, nil, err
+	}
+	return studentdto.Activation{Method: studentdto.ActivationTemporaryPassword, Email: email, TemporaryPassword: &temp}, nil, nil
 }
