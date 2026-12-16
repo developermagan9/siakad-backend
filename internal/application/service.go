@@ -71,7 +71,7 @@ func (s *AppServiceList) BuildAllServices(cfg *config.Config, storageDB *mysqldb
 	s.UserSvc = usersvc.NewService(storageDB, s.AuthSvc, s.AuditSvc, infra.Now)
 	s.RoleSvc = rolesvc.NewService(storageDB, s.AuditSvc)
 	s.FacultySvc = facultysvc.NewService(storageDB, s.AuditSvc)
-	s.LecturerSvc = lecturersvc.NewService(storageDB, s.AuditSvc)
+	s.LecturerSvc = lecturersvc.NewService(storageDB, s.UserSvc, s.AuthSvc, s.AuditSvc)
 	s.RoomSvc = roomsvc.NewService(storageDB, s.AuditSvc)
 	s.StudentSvc = studentsvc.NewService(storageDB, s.UserSvc, s.AuthSvc, s.AuditSvc, infra.Now)
 }

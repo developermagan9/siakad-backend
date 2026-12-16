@@ -19,6 +19,7 @@ type Service interface {
 	Get(ctx context.Context, id string) (*lecturerdto.Lecturer, error)
 	Create(ctx context.Context, actor *principal.Principal, req lecturerdto.CreateLecturerRequest) (*lecturerdto.Lecturer, error)
 	Update(ctx context.Context, actor *principal.Principal, id string, req lecturerdto.UpdateLecturerRequest) (*lecturerdto.Lecturer, error)
+	CreateAccount(ctx context.Context, actor *principal.Principal, id string, req lecturerdto.CreateAccountRequest) (*lecturerdto.AccountResponse, error)
 }
 
 type handler struct {
@@ -38,6 +39,8 @@ func Routes(svc Service, sortColumns map[string]string) func(*apidoc.Router) {
 		r.Get("/{id}", h.get, apidoc.Op{ID: "getLecturer", Summary: "Detail dosen", Access: read, Resp: lecturerdto.Lecturer{}})
 		r.Patch("/{id}", h.update, apidoc.Op{ID: "updateLecturer", Summary: "Ubah dosen", Access: write,
 			Req: lecturerdto.UpdateLecturerRequest{}, Resp: lecturerdto.Lecturer{}, Errors: []int{http.StatusConflict}})
+		r.Post("/{id}/account", h.createAccount, apidoc.Op{ID: "createLecturerAccount", Summary: "Buat akun login dosen (peran Dosen)", Access: write,
+			Req: lecturerdto.CreateAccountRequest{}, Resp: lecturerdto.AccountResponse{}, Status: http.StatusCreated, Errors: []int{http.StatusConflict}})
 	}
 }
 
@@ -83,4 +86,14 @@ func respond(w http.ResponseWriter, r *http.Request, status int, body any, err e
 		return
 	}
 	httpx.WriteJSON(w, status, body)
+}
+
+func (h *handler) createAccount(w http.ResponseWriter, r *http.Request) {
+	var req lecturerdto.CreateAccountRequest
+	if err := httpx.Bind(w, r, &req); err != nil {
+		httpx.Error(w, r, err)
+		return
+	}
+	out, err := h.svc.CreateAccount(r.Context(), principal.From(r.Context()), httpx.Param(r, "id"), req)
+	respond(w, r, http.StatusCreated, out, err)
 }

@@ -18,8 +18,8 @@ func TestRoleManagement(t *testing.T) {
 	}
 
 	list := admin.do("GET", "/api/v1/roles", nil)
-	if len(list.list) != 2 {
-		t.Fatalf("expected built-in SUPER_ADMIN and MAHASISWA: %s", list.raw)
+	if len(list.list) != 3 {
+		t.Fatalf("expected built-in SUPER_ADMIN, MAHASISWA, and DOSEN: %s", list.raw)
 	}
 	var super map[string]any
 	for _, raw := range list.list {
