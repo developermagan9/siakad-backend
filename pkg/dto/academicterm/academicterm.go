@@ -7,6 +7,7 @@
 package academicterm
 
 import (
+	"fmt"
 	"time"
 
 	"github.com/example/siakad-backend/pkg/pagination"
@@ -102,4 +103,30 @@ type ListQuery struct {
 	pagination.Query
 	StartYear int      `query:"startYear" minimum:"2000" maximum:"2100"`
 	Semester  Semester `query:"semester"`
+}
+
+// ---- Label -----------------------------------------------------------------------------------
+
+// AcademicYearLabel formats the start year as an academic year, e.g. 2026 → "2026/2027".
+func AcademicYearLabel(startYear int) string {
+	return fmt.Sprintf("%d/%d", startYear, startYear+1)
+}
+
+// SemesterLabel is the Indonesian display name of a semester.
+func SemesterLabel(s Semester) string {
+	switch s {
+	case SemesterGanjil:
+		return "Ganjil"
+	case SemesterGenap:
+		return "Genap"
+	case SemesterPendek:
+		return "Pendek"
+	default:
+		return string(s)
+	}
+}
+
+// TermName is the display name of a term, e.g. "Ganjil 2026/2027".
+func TermName(s Semester, startYear int) string {
+	return SemesterLabel(s) + " " + AcademicYearLabel(startYear)
 }
