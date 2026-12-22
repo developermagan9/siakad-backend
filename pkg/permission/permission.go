@@ -27,6 +27,11 @@ const (
 
 	RoomRead  = "room:read" // ruang kuliah (siakad-migrations V10)
 	RoomWrite = "room:write"
+
+	// AcademicTermRead opens the list of academic terms (siakad-migrations V13). The active term
+	// alone (GET /academic-terms/active) is readable by every signed-in user.
+	AcademicTermRead  = "academic_term:read"
+	AcademicTermWrite = "academic_term:write"
 )
 
 // All returns every permission code known to this backend version.
@@ -36,5 +41,6 @@ func All() []string {
 		FacultyRead, FacultyWrite, LecturerRead, LecturerWrite,
 		StudentRead, StudentWrite, StudentReadOwn,
 		RoomRead, RoomWrite,
+		AcademicTermRead, AcademicTermWrite,
 	}
 }
