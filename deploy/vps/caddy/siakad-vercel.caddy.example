@@ -1,6 +1,0 @@
-# Salin ke /etc/caddy/siakad-vercel.caddy (chown root:caddy, chmod 640) dan ganti <SECRET> dengan
-# nilai env SIAKAD_PROXY_SECRET di project Vercel frontend (openssl rand -hex 32). Jangan di-commit.
-@siakadViaVercel {
-	header X-Siakad-Proxy-Secret <SECRET>
-	header_regexp X-Real-IP ^[0-9A-Fa-f:.]{3,45}$
-}
