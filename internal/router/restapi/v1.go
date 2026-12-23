@@ -10,6 +10,7 @@ import (
 	"github.com/example/siakad-backend/internal/application"
 	"github.com/example/siakad-backend/internal/httpx"
 	"github.com/example/siakad-backend/internal/middleware"
+	academictermshandler "github.com/example/siakad-backend/internal/router/restapi/academicterms"
 	authhandler "github.com/example/siakad-backend/internal/router/restapi/auth"
 	facultieshandler "github.com/example/siakad-backend/internal/router/restapi/faculties"
 	lecturershandler "github.com/example/siakad-backend/internal/router/restapi/lecturers"
@@ -19,6 +20,7 @@ import (
 	studentshandler "github.com/example/siakad-backend/internal/router/restapi/students"
 	usershandler "github.com/example/siakad-backend/internal/router/restapi/users"
 	"github.com/example/siakad-backend/internal/router/servicestatus"
+	academictermsvc "github.com/example/siakad-backend/internal/service/academicterm"
 	lecturersvc "github.com/example/siakad-backend/internal/service/lecturer"
 	roomsvc "github.com/example/siakad-backend/internal/service/room"
 	studentsvc "github.com/example/siakad-backend/internal/service/student"
@@ -33,6 +35,7 @@ import (
 //	/users, /roles, /permissions    plus the permission checked on each route (user:*, role:*)
 //	/faculties, /study-programs, /lecturers, /students   (faculty:*, lecturer:*, student:*)
 //	/rooms                          ruang kuliah (room:*)
+//	/academic-terms                 periode akademik (academic_term:*); GET /active: semua yang masuk
 //	GET /me/student                 self-service biodata (student:read_own)
 func buildVersionOne(deps *application.Dependencies, prefix string) (http.Handler, *apidoc.Doc) {
 	mux := chi.NewRouter()
@@ -49,6 +52,7 @@ func buildVersionOne(deps *application.Dependencies, prefix string) (http.Handle
 			{Name: "Status"},
 			{Name: "Academic", Description: "Fakultas, program studi, dosen, dan mahasiswa"},
 			{Name: "Rooms", Description: "Ruang kuliah"},
+			{Name: "AcademicTerms", Description: "Periode akademik (tahun akademik dan semester)"},
 		},
 	})
 	r := apidoc.NewRouter(mux, doc, prefix)
@@ -74,6 +78,7 @@ func buildVersionOne(deps *application.Dependencies, prefix string) (http.Handle
 			r.Route("/lecturers", "Academic", lecturershandler.Routes(svcs.LecturerSvc, lecturersvc.SortColumns()))
 			r.Route("/students", "Academic", studentshandler.Routes(svcs.StudentSvc, studentsvc.SortColumns()))
 			r.Route("/rooms", "Rooms", roomshandler.Routes(svcs.RoomSvc, roomsvc.SortColumns()))
+			r.Route("/academic-terms", "AcademicTerms", academictermshandler.Routes(svcs.TermSvc, academictermsvc.SortColumns()))
 		})
 	})
 

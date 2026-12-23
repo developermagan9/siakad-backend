@@ -3,6 +3,7 @@ package application
 import (
 	"time"
 
+	academictermsvc "github.com/example/siakad-backend/internal/service/academicterm"
 	auditsvc "github.com/example/siakad-backend/internal/service/audit"
 	authsvc "github.com/example/siakad-backend/internal/service/auth"
 	facultysvc "github.com/example/siakad-backend/internal/service/faculty"
@@ -30,6 +31,7 @@ type AppServiceList struct {
 	FacultySvc  *facultysvc.Service
 	LecturerSvc *lecturersvc.Service
 	RoomSvc     *roomsvc.Service
+	TermSvc     *academictermsvc.Service
 	StudentSvc  *studentsvc.Service
 }
 
@@ -73,5 +75,6 @@ func (s *AppServiceList) BuildAllServices(cfg *config.Config, storageDB *mysqldb
 	s.FacultySvc = facultysvc.NewService(storageDB, s.AuditSvc)
 	s.LecturerSvc = lecturersvc.NewService(storageDB, s.UserSvc, s.AuthSvc, s.AuditSvc)
 	s.RoomSvc = roomsvc.NewService(storageDB, s.AuditSvc)
+	s.TermSvc = academictermsvc.NewService(storageDB, s.AuditSvc, infra.Now)
 	s.StudentSvc = studentsvc.NewService(storageDB, s.UserSvc, s.AuthSvc, s.AuditSvc, infra.Now)
 }
